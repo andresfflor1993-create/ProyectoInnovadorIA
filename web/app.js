@@ -1,6 +1,6 @@
 /* ============================================================================
-   P18 · Motor Normativo Pensional — Frontend Vanilla JS (Prototipo 5)
-   Nórdico Humano · Calma Digital · Sin build step
+   P18 · Motor Normativo Pensional — Prototipo 4 (Mesa de Control Visual)
+   Diagrama interactivo de flujo con conectores SVG bezier + scrubber temporal
    ============================================================================ */
 
 (() => {
@@ -15,8 +15,8 @@
     currentEval: null,
     lastSimulation: null,
     activePresetId: "GC-001",
-    showAllDiffs: false,
     cutoff: "2027-04-01",
+    showAllDiffs: false,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -52,8 +52,7 @@
 
   function cleanArticle(raw) {
     if (!raw) return "—";
-    const s = String(raw).trim();
-    return s.replace(/^Art\.\s+(Ley\s+)/i, "$1").replace(/^Art\.\s+(Art\.)/i, "$1");
+    return String(raw).trim().replace(/^Art\.\s+(Ley\s+)/i, "$1").replace(/^Art\.\s+(Art\.)/i, "$1");
   }
 
   function normalizePillar(p) {
@@ -72,7 +71,6 @@
       pilar_contributivo: "Contributivo",
       "pilar contributivo": "Contributivo",
       contributivo: "Contributivo",
-      ahorro: "Ahorro Individual",
       fondo_ahorro: "Fondo de Ahorro",
       pension_vejez: "Pensión de Vejez",
       disposicion_devuelta: "Disposición Devuelta",
@@ -83,23 +81,31 @@
     return clean.charAt(0).toUpperCase() + clean.slice(1);
   }
 
+  function statusChip(status) {
+    const s = String(status || "").toLowerCase();
+    if (s === "vigente" || s === "aprobada") return `<span class="chip chip-green">Vigente</span>`;
+    if (s === "devuelta") return `<span class="chip chip-coral">Devuelta</span>`;
+    if (s.includes("revision")) return `<span class="chip chip-amber">En revisión</span>`;
+    if (s === "rechazada") return `<span class="chip chip-coral">Rechazada</span>`;
+    if (s === "borrador") return `<span class="chip chip-neutral">Borrador</span>`;
+    const lbl = status ? String(status).charAt(0).toUpperCase() + String(status).slice(1) : "Borrador";
+    return `<span class="chip chip-neutral">${esc(lbl)}</span>`;
+  }
+
   const ACCAI_LABELS = {
-    cuenta_individual_13_2: { label: "Cuenta individual", pct: "13,2%", cls: "terra" },
-    fondo_ahorro_1_0: { label: "Fondo de ahorro", pct: "1,0%", cls: "sand" },
-    administracion_max_0_8: { label: "Administración", pct: "0,8%", cls: "" },
-    seguros_invalidez_muerte_max_1_0: { label: "Seguros inv./mte.", pct: "1,0%", cls: "" },
+    cuenta_individual_13_2: "Cuenta indiv. (13,2%)",
+    fondo_ahorro_1_0: "Fondo ahorro (1,0%)",
+    administracion_max_0_8: "Admin. máx. (0,8%)",
+    seguros_invalidez_muerte_max_1_0: "Seguros máx. (1,0%)",
   };
 
-  function statusPill(status) {
-    const s = String(status || "").toLowerCase();
-    if (s === "vigente" || s === "aprobada") return `<span class="pill pill-sage">Vigente</span>`;
-    if (s === "devuelta") return `<span class="pill pill-terra">Devuelta</span>`;
-    if (s.includes("revision")) return `<span class="pill pill-sand">En revisión</span>`;
-    if (s === "rechazada") return `<span class="pill pill-terra">Rechazada</span>`;
-    if (s === "borrador") return `<span class="pill pill-neutral">Borrador</span>`;
-    const label = status ? String(status).charAt(0).toUpperCase() + String(status).slice(1).replace(/_/g, " ") : "Borrador";
-    return `<span class="pill pill-neutral">${esc(label)}</span>`;
-  }
+  const REGIME_SHORT = {
+    pilar_contributivo_ahorro_complementario: "Ahorro Compl. (ACCAI)",
+    pilar_contributivo_prima_media: "Prima Media",
+    regimen_transicion: "Transición (Ley 100)",
+    pilar_solidario: "Pilar Solidario",
+    pilar_semicontributivo: "Semicontributivo",
+  };
 
   async function api(path, opts = {}) {
     const headers = { ...(opts.headers || {}) };
@@ -116,39 +122,86 @@
     return data;
   }
 
-  /* -------------------- Navegación lateral -------------------- */
+  /* -------------------- Navegación rail -------------------- */
 
-  function switchView(viewName) {
-    document.querySelectorAll(".nav-item").forEach((btn) => {
-      const active = btn.dataset.view === viewName;
-      btn.classList.toggle("active", active);
-      btn.setAttribute("aria-selected", active ? "true" : "false");
+  const CRUMBS = {
+    flujo: "Simulaciones / Flujo de transición",
+    cohorte: "Análisis / Impacto en cohorte (250 afiliados)",
+    reglas: "Repositorio / 37 reglas ejecutables",
+    riesgo: "Sentencia C-264 / 9 disposiciones devueltas",
+    aprobaciones: "Gobierno / Maker-checker y auditoría",
+  };
+
+  function switchView(name) {
+    document.querySelectorAll(".rail-item").forEach((b) => {
+      const act = b.dataset.view === name;
+      b.classList.toggle("active", act);
+      b.setAttribute("aria-selected", act ? "true" : "false");
     });
-    document.querySelectorAll(".view").forEach((sec) => {
-      sec.hidden = sec.id !== `view-${viewName}`;
+    document.querySelectorAll(".view").forEach((s) => {
+      s.hidden = s.id !== `view-${name}`;
     });
-    if (viewName === "impacto" && !state.lastSimulation) runSimulation();
-    if (viewName === "auditoria") loadAuditAndVersions();
+    $("topbar-crumb").textContent = CRUMBS[name] || "";
+    if (name === "flujo") requestAnimationFrame(drawWires);
+    if (name === "cohorte" && !state.lastSimulation) runSimulation();
+    if (name === "aprobaciones") loadAuditAndVersions();
   }
 
-  function setupNav() {
-    document.querySelectorAll(".nav-item").forEach((btn) => {
-      btn.addEventListener("click", () => switchView(btn.dataset.view));
-    });
+  /* -------------------- Conectores SVG bezier -------------------- */
+
+  function drawWires() {
+    const container = $("flow-diagram-inner");
+    const svg = $("flow-wires");
+    if (!container || !svg || $("view-flujo").hidden) return;
+
+    const crect = container.getBoundingClientRect();
+    if (crect.width < 100 || crect.height < 100) return;
+    svg.setAttribute("viewBox", `0 0 ${crect.width} ${crect.height}`);
+
+    const getPt = (id, side) => {
+      const el = $(id);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return {
+        x: side === "right" ? r.right - crect.left : r.left - crect.left,
+        y: r.top + r.height / 2 - crect.top,
+      };
+    };
+
+    const pIn = getPt("node-input", "right");
+    const pColpIn = getPt("node-colp", "left");
+    const pColpOut = getPt("node-colp", "right");
+    const pAccaiIn = getPt("node-accai", "left");
+    const pAccaiOut = getPt("node-accai", "right");
+    const pPenIn = getPt("node-pension", "left");
+    const pPenOut = getPt("node-pension", "right");
+    const pBrkIn = getPt("node-breakdown", "left");
+    const pBrkOut = getPt("node-breakdown", "right");
+    const pAlertIn = getPt("node-alert-btn", "left");
+
+    const curve = (a, b, color, active = true) => {
+      if (!a || !b) return "";
+      const mx = (a.x + b.x) / 2;
+      return `
+        <path d="M ${a.x} ${a.y} C ${mx} ${a.y}, ${mx} ${b.y}, ${b.x} ${b.y}"
+          fill="none" stroke="${color}" stroke-width="${active ? 2 : 1.5}" stroke-linecap="round"/>
+        <circle cx="${a.x}" cy="${a.y}" r="3.5" fill="${color}"/>
+        <circle cx="${b.x}" cy="${b.y}" r="3.5" fill="${color}"/>
+      `;
+    };
+
+    const accaiActive = Number(state.currentEval?.contribution_split?.accai_base_smmlv || 0) > 0;
+    svg.innerHTML = [
+      curve(pIn, pColpIn, "#2563EB", true),
+      curve(pIn, pAccaiIn, accaiActive ? "#6366F1" : "#CBD5E1", accaiActive),
+      curve(pColpOut, pPenIn, "#2563EB", true),
+      curve(pAccaiOut, pBrkIn, accaiActive ? "#6366F1" : "#CBD5E1", accaiActive),
+      curve(pPenOut, pAlertIn, "#94A3B8", false),
+      curve(pBrkOut, pAlertIn, "#DC2626", (state.currentEval?.affected_by_dispositions || []).some((d) => d.affects_affiliate !== false)),
+    ].join("");
   }
 
-  function setupAccordions() {
-    document.querySelectorAll(".accordion-trigger").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const target = $(btn.dataset.target);
-        const expanded = btn.getAttribute("aria-expanded") === "true";
-        btn.setAttribute("aria-expanded", expanded ? "false" : "true");
-        if (target) target.hidden = expanded;
-      });
-    });
-  }
-
-  /* -------------------- Presets y lectura del formulario -------------------- */
+  /* -------------------- Formulario y evaluación -------------------- */
 
   function getFormAffiliate() {
     const weeks = Number($("sim-weeks").value || 0);
@@ -170,297 +223,172 @@
     };
   }
 
-  function applyGoldenCaseToForm(gc) {
+  function applyGoldenCase(gc) {
     if (!gc) return;
     const a = gc.affiliate || {};
     state.activePresetId = gc.id;
-    $("sim-name").value = a.label || gc.id;
-    $("sim-age").value = a.age ?? 52;
+    $("sim-name").value = (a.label || gc.id).split(/[·(]/)[0].trim();
+    $("sim-age").value = a.age ?? 50;
     $("sim-sex").value = a.sex || "F";
     $("sim-children").value = a.children ?? 0;
     $("sim-weeks").value = a.weeks_total ?? a.weeks_at_2027_04_01 ?? 0;
-    $("sim-salary").value = a.salary_smmlv ?? 2.0;
+    $("sim-salary").value = a.salary_smmlv ?? 3.0;
     $("sim-year").value = a.evaluation_year ?? 2027;
     $("sim-poverty").checked = Boolean(a.in_poverty_or_vulnerability);
     $("sim-bond").checked = Boolean(a.has_pension_bond);
     $("sim-ethnic").checked = Boolean(a.ethnic_or_rural_community);
     if (gc.reference_cutoff_date) {
-      state.cutoff = gc.reference_cutoff_date;
-      if ([...$("sim-cutoff").options].some((o) => o.value === gc.reference_cutoff_date)) {
-        $("sim-cutoff").value = gc.reference_cutoff_date;
-      }
-      document.querySelectorAll(".cutoff-btn").forEach((b) => {
-        b.classList.toggle("active", b.dataset.cutoff === state.cutoff);
-      });
+      setCutoffUI(gc.reference_cutoff_date);
     }
-    if ($("sim-preset")) $("sim-preset").value = gc.id;
-    document.querySelectorAll(".preset-chip").forEach((c) => {
-      c.classList.toggle("active", c.dataset.id === gc.id);
-    });
+    $("sim-preset").value = gc.id;
+    $("flow-preset-select").value = gc.id;
   }
 
-  function renderPresetStrip() {
-    const strip = $("hoy-preset-strip");
-    const select = $("sim-preset");
-    const featured = state.goldenCases.slice(0, 6);
-
-    strip.innerHTML = featured
-      .map((gc) => {
-        const shortLabel = (gc.affiliate?.label || gc.id).split("·")[0].trim();
-        return `<button class="preset-chip ${gc.id === state.activePresetId ? "active" : ""}" data-id="${esc(gc.id)}" type="button">${esc(shortLabel)} · ${esc(gc.id)}</button>`;
-      })
-      .join("");
-
-    strip.querySelectorAll(".preset-chip").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const gc = state.goldenCases.find((g) => g.id === btn.dataset.id);
-        if (gc) {
-          applyGoldenCaseToForm(gc);
-          evaluateCurrent(gc.affiliate, gc.reference_cutoff_date || state.cutoff);
-        }
-      });
-    });
-
-    select.innerHTML = state.goldenCases
-      .map((gc) => `<option value="${esc(gc.id)}">${esc(gc.id)} — ${esc(gc.description.slice(0, 52))}</option>`)
-      .join("");
-    select.value = state.activePresetId;
-  }
-
-  /* -------------------- Evaluación y Vista "Hoy" -------------------- */
-
-  async function evaluateCurrent(affiliateOverride = null, cutoffOverride = null) {
-    const affiliate = affiliateOverride || getFormAffiliate();
-    const version = $("sim-version")?.value || "v1";
-    const cutoff = cutoffOverride || state.cutoff || "2027-04-01";
+  function setCutoffUI(cutoff) {
     state.cutoff = cutoff;
+    $("sim-cutoff").value = cutoff;
+    const pctMap = { "2025-07-01": 0, "2027-04-01": 50, "2028-04-01": 100 };
+    $("scrubber-fill").style.width = `${pctMap[cutoff] ?? 50}%`;
+    document.querySelectorAll(".stop-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.cutoff === cutoff);
+    });
+  }
 
-    const payload = {
-      version,
-      cutoff_date: cutoff,
-      calculation_date: cutoff,
-      affiliate,
-    };
+  async function evaluateCurrent(affOverride = null, cutoffOverride = null) {
+    const affiliate = affOverride || getFormAffiliate();
+    const version = $("toggle-v2").checked ? "v2" : $("sim-version").value || "v1";
+    const cutoff = cutoffOverride || state.cutoff;
 
     try {
-      const result = await api("/api/evaluate", {
+      const res = await api("/api/evaluate", {
         method: "POST",
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          version,
+          cutoff_date: cutoff,
+          calculation_date: cutoff,
+          affiliate,
+        }),
       });
-      state.currentEval = result;
-      renderHoyView(result, affiliate);
-      renderSimQuickResult(result);
+      state.currentEval = res;
+      renderFlow(res, affiliate);
+      renderTraceDrawer(res);
     } catch (err) {
-      $("hoy-sub").textContent = `Error: ${err.message}`;
+      $("node-in-meta").textContent = `Error: ${err.message}`;
     }
   }
 
-  function renderHoyView(r, aff) {
-    const label = (aff.label || r.affiliate_id || "Afiliado").split("·")[0].trim();
-    const initials = label.slice(0, 2).toUpperCase();
-    const weeksCur = Number(r.effective_weeks_at_cutoff ?? aff.weeks_total ?? 0);
-    const weeksReq = Math.max(1, Number(r.required_weeks ?? 1300));
-    const missing = Math.max(0, Number(r.weeks_missing_for_pension ?? weeksReq - weeksCur));
-    const pct = Math.min(100, Math.max(0, (weeksCur / weeksReq) * 100));
-
-    $("hoy-avatar").textContent = label.charAt(0).toUpperCase();
-    $("sidebar-avatar").textContent = initials;
-    $("sidebar-profile-name").textContent = `${label} · ${r.affiliate_id}`;
-    $("sidebar-version-pill").textContent = `${r.rule_version} · Activo`;
-    $("mobile-status").textContent = r.rule_version;
-
-    $("hoy-title").textContent = `${label} · ${aff.age} años · ${num(weeksCur)} sem.`;
-    $("hoy-sub").textContent = `${aff.sex === "F" ? "Mujer" : "Hombre"} · ${r.regime_label}`;
-
-    const goalChip = $("hoy-goal-chip");
-    if (missing <= 0) {
-      goalChip.textContent = "Meta de semanas cumplida";
-      goalChip.className = "status-chip status-chip-sage";
-    } else {
-      goalChip.textContent = `Faltan ${num(missing)} semanas para meta`;
-      goalChip.className = "status-chip status-chip-terra";
-    }
-    $("hoy-sync-note").textContent = `Corte ${r.cutoff_date}`;
-
-    // Track horizontal de progreso
-    $("hoy-weeks-track").innerHTML = `
-      <div class="track-markers">
-        <span class="track-label-pill" style="left:${Math.max(12, Math.min(82, pct))}%">
-          Actual: ${num(weeksCur)} sem. (${num(pct, 1)}%)
-        </span>
-        <span class="track-label-pill" style="left:92%">
-          Meta: ${num(weeksReq)} sem. (${r.required_age || (aff.sex === "F" ? 57 : 62)} años)
-        </span>
-      </div>
-      <div class="track-bar">
-        <div class="track-fill" style="width:${Math.max(14, pct)}%">
-          ${num(weeksCur)} semanas cotizadas
-        </div>
-        <span class="track-thumb" style="left:${Math.max(2, Math.min(98, pct))}%"></span>
-        <span class="track-goal-dot" style="left:96%"></span>
-      </div>
-      <div class="track-axis">
-        <span>0 sem.</span>
-        <span>${num(Math.round(weeksReq / 2))} sem.</span>
-        <span class="${missing > 0 ? "track-remaining" : "track-done"}">
-          ${missing > 0 ? `${num(missing)} sem. restantes` : "Requisito alcanzado"}
-        </span>
-        <span>${num(weeksReq)} sem. meta</span>
-      </div>
-    `;
-
-    // Donut SVG de aporte mensual
+  function renderFlow(r, aff) {
     const cs = r.contribution_split || {};
-    const colpPct = Number(cs.colpensiones_pct || 0);
-    const accaiPct = Number(cs.accai_pct || 0);
-    const solPct = Number(cs.solidarity_fund_rate_pct || 0);
-    const radius = 50;
-    const circ = 2 * Math.PI * radius;
-    const colpLen = (Math.max(0, Math.min(100, colpPct)) / 100) * circ;
-    const accaiLen = (Math.max(0, Math.min(100, accaiPct)) / 100) * circ;
-    const totalCop = Number(cs.total_monthly_contribution_cop || 0);
+    const name = (aff.label || r.affiliate_id).split(/[·(]/)[0].trim();
+    const weeks = Number(r.effective_weeks_at_cutoff ?? aff.weeks_total ?? 0);
 
-    $("hoy-donut-container").innerHTML = `
-      <div class="donut-legend">
-        <div class="donut-legend-row">
-          <i class="dot dot-sage"></i>
-          <span>Colpensiones · <strong>${num(colpPct, 1)}%</strong></span>
-        </div>
-        <div class="donut-legend-row">
-          <i class="dot dot-terra"></i>
-          <span>ACCAI complementario · <strong>${num(accaiPct, 1)}%</strong></span>
-        </div>
-        ${solPct > 0 ? `<div class="donut-legend-row"><i class="dot dot-sand"></i><span>Fondo solidaridad · <strong>${num(solPct, 2)}%</strong></span></div>` : ""}
-      </div>
-      <div class="donut-svg-wrap">
-        <svg viewBox="0 0 128 128" width="136" height="136" aria-label="Composición del aporte mensual">
-          <circle cx="64" cy="64" r="${radius}" fill="none" stroke="#EDF0ED" stroke-width="11" />
-          <circle cx="64" cy="64" r="${radius}" fill="none" stroke="#4A6F5E" stroke-width="11"
-            stroke-dasharray="${colpLen} ${circ}" transform="rotate(-90 64 64)" stroke-linecap="round" />
-          ${accaiLen > 0.5 ? `<circle cx="64" cy="64" r="${radius}" fill="none" stroke="#C06C52" stroke-width="11"
-            stroke-dasharray="${accaiLen} ${circ}" stroke-dashoffset="${-colpLen}" transform="rotate(-90 64 64)" />` : ""}
-        </svg>
-        <div class="donut-center">
-          <strong>${cop(totalCop)}</strong>
-          <span>/ mes</span>
-        </div>
-      </div>
-    `;
+    $("topbar-ver-badge").textContent = r.rule_version;
+    $("flow-umbral-chip").textContent = `Umbral: ${num(cs.umbral_smmlv, 1)} SMMLV`;
+    $("flow-hash-chip").textContent = `SHA-256 ${String(r.result_hash || "").slice(0, 10)}`;
 
-    // Mini barras limpias (ACCAI formateado con decimales y %)
+    // Input node
+    $("node-in-badge").textContent = r.in_transition ? "Transición" : "Pilar nuevo";
+    $("node-in-badge").className = `chip ${r.in_transition ? "chip-green" : "chip-neutral"}`;
+    $("node-in-salary").textContent = `${num(cs.base_salary_smmlv, 1)} SMMLV`;
+    $("node-in-cop").textContent = `${cop(cs.base_salary_cop)} COP`;
+    $("node-in-meta").textContent = `${name} · ${aff.age} años · ${num(weeks)} sem.`;
+
+    // Split nodes
+    $("node-colp-smmlv").textContent = `${num(cs.colpensiones_base_smmlv, 2)} SMMLV`;
+    $("node-colp-cop").textContent = `${cop(cs.colpensiones_monthly_cop)} / mes`;
+
+    $("node-accai-smmlv").textContent = `${num(cs.accai_base_smmlv, 2)} SMMLV`;
+    $("node-accai-cop").textContent = `${cop(cs.accai_monthly_cop)} / mes`;
+
+    // Destination nodes
+    $("node-pension-val").textContent = `${cop(r.estimated_monthly_benefit_cop)} / mes`;
+    const missing = Math.max(0, Number(r.weeks_missing_for_pension || 0));
+    $("node-pension-meta").textContent = missing > 0 ? `Faltan ${num(missing)} de ${num(r.required_weeks)} sem.` : "Meta de semanas cumplida";
+
     const bd = cs.accai_breakdown_cop || {};
-    const rows = [
-      { label: `Colpensiones (${num(cs.colpensiones_base_smmlv || 0, 2)} SMMLV)`, val: cs.colpensiones_monthly_cop || 0, max: Math.max(totalCop, 1), cls: "" },
-    ];
-    Object.entries(bd).forEach(([k, v]) => {
-      const meta = ACCAI_LABELS[k] || { label: k.replace(/_/g, " "), pct: "", cls: "terra" };
-      rows.push({
-        label: meta.pct ? `${meta.label} · ${meta.pct}` : meta.label,
-        val: Number(v || 0),
-        max: Math.max(Number(cs.accai_monthly_cop || 0), 1),
-        cls: meta.cls,
-      });
-    });
-
-    $("hoy-breakdown-bars").innerHTML = rows
-      .map((row) => {
-        const w = Math.max(row.val > 0 ? 6 : 0, Math.min(100, (row.val / row.max) * 100));
-        return `
-          <div class="bar-row">
-            <span class="bar-row-label" title="${esc(row.label)}">${esc(row.label)}</span>
-            <div class="bar-row-track"><div class="bar-row-fill ${row.cls}" style="width:${w}%"></div></div>
-            <span class="bar-row-val">${cop(row.val)}</span>
-          </div>
-        `;
-      })
+    $("node-breakdown-list").innerHTML = Object.entries(bd)
+      .map(([k, v]) => `<div class="mini-kv"><span>${esc(ACCAI_LABELS[k] || k)}</span><strong>${cop(v)}</strong></div>`)
       .join("");
 
-    // Acordeón 1: Régimen asignado
-    $("acc-regime-pill").textContent = r.regime_label;
-    $("acc-regime-body").innerHTML = `
-      <div class="kv-grid">
-        <div class="kv-item"><span class="kv-label">Pensión estimada / mes</span><span class="kv-val">${cop(r.estimated_monthly_benefit_cop)}</span></div>
-        <div class="kv-item"><span class="kv-label">En SMMLV</span><span class="kv-val">${num(r.estimated_monthly_benefit_smmlv, 2)} SMMLV</span></div>
-        <div class="kv-item"><span class="kv-label">Umbral aplicado</span><span class="kv-val">${num(cs.umbral_smmlv, 1)} SMMLV</span></div>
-        <div class="kv-item"><span class="kv-label">Aporte empleador / trabajador</span><span class="kv-val">${cop(cs.employer_contribution_cop)} / ${cop(cs.worker_contribution_cop)}</span></div>
-      </div>
-      <p class="trace-item-body" style="margin-top:12px">${esc(r.summary_explanation || "")}</p>
-    `;
+    // Alert node
+    const alerts = (r.affected_by_dispositions || []).filter((d) => d.affects_affiliate !== false);
+    $("node-regime-title").textContent = r.regime_label;
+    $("node-alert-sub").textContent = alerts.length ? `${alerts.length} disposici${alerts.length === 1 ? "ón" : "ones"} devuelta${alerts.length === 1 ? "" : "s"}` : "Sin alertas devueltas";
+    $("node-risk-pill").textContent = alerts.length ? `Revisar (${alerts.length})` : "Conforme";
+    $("node-risk-pill").className = alerts.length ? "risk-pill" : "chip chip-green";
 
-    // Acordeón 2: Alertas jurídicas (prefijo Art. limpio)
-    const affecting = (r.affected_by_dispositions || []).filter((d) => d.affects_affiliate !== false);
-    $("acc-alerts-title").textContent = `${affecting.length} alerta${affecting.length === 1 ? "" : "s"} jurídica${affecting.length === 1 ? "" : "s"}`;
-    $("acc-alerts-pill").textContent = affecting.length > 0 ? `${affecting.length} pendiente${affecting.length === 1 ? "" : "s"}` : "Sin alertas";
-    $("acc-alerts-pill").className = `pill ${affecting.length > 0 ? "pill-terra" : "pill-sage"}`;
-    $("acc-alerts-body").innerHTML = affecting.length
-      ? `<div class="alert-list">${affecting
-          .map(
-            (d) => `
-            <div class="alert-row">
-              <div class="alert-row-title">${esc(cleanArticle(d.article))} — ${esc(d.topic)}</div>
-              <p class="alert-row-desc">${esc(d.reason || d.risk_note || "")}</p>
-            </div>`
-          )
-          .join("")}</div>`
-      : `<p class="muted">Ninguna de las 9 disposiciones devueltas afecta este escenario.</p>`;
-
-    // Acordeón 3: Traza auditable (deduplicada por rule_id + estado)
+    // Trace count
     const seen = new Set();
-    const trace = (r.trace || []).filter((t) => {
-      const key = `${t.rule_id}|${t.status}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
+    const dedup = (r.trace || []).filter((t) => {
+      const k = `${t.rule_id}|${t.status}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
       return true;
     });
-    $("acc-trace-meta").textContent = `${trace.length} reglas · SHA-256 ${String(r.result_hash || "").slice(0, 10)}`;
-    $("acc-trace-body").innerHTML = `
-      <div class="trace-list">
-        ${trace
-          .map(
-            (t) => `
-            <div class="trace-item">
-              <div class="trace-item-head">
-                <span class="trace-item-title">${esc(t.rule_id)} · ${esc(t.title)}</span>
-                <div style="display:flex;gap:6px">
-                  ${statusPill(t.status)}
-                  <span class="pill ${t.matched ? "pill-sage" : "pill-neutral"}">${t.matched ? "Aplica" : "No aplica"}</span>
-                </div>
-              </div>
-              <p class="trace-item-body">${esc(t.explanation || "")}</p>
-              <span class="trace-cite">${esc(cleanArticle(t.law_article))}</span>
-            </div>`
-          )
-          .join("")}
+    $("topbar-trace-count").textContent = dedup.length;
+
+    // Variables bar
+    $("vars-bar").innerHTML = [
+      `corte=${r.cutoff_date}`,
+      `version=${r.rule_version}`,
+      `umbral=${cs.umbral_smmlv} SMMLV`,
+      `tasa=${cs.total_contribution_rate_pct}%`,
+      `empleador=${cop(cs.employer_contribution_cop)}`,
+      `trabajador=${cop(cs.worker_contribution_cop)}`,
+      `reglas=${dedup.length}`,
+    ].map((x) => `<span class="var-pill">${esc(x)}</span>`).join("");
+
+    requestAnimationFrame(drawWires);
+  }
+
+  function renderTraceDrawer(r) {
+    const alerts = (r.affected_by_dispositions || []).filter((d) => d.affects_affiliate !== false);
+    const seen = new Set();
+    const trace = (r.trace || []).filter((t) => {
+      const k = `${t.rule_id}|${t.status}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+
+    const alertHtml = alerts.length
+      ? alerts.map((d) => `
+          <div class="trace-card alert">
+            <strong>${esc(cleanArticle(d.article))} — ${esc(d.topic)}</strong>
+            <p class="muted" style="margin:4px 0 0;font-size:12px">${esc(d.reason || d.risk_note || "")}</p>
+          </div>`).join("")
+      : `<p class="muted">Sin alertas jurídicas devueltas para este caso.</p>`;
+
+    const traceHtml = trace.map((t) => `
+      <div class="trace-card">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+          <strong style="font-size:12.5px">${esc(t.rule_id)} · ${esc(t.title)}</strong>
+          ${statusChip(t.status)}
+        </div>
+        <p style="margin:4px 0 0;font-size:12px;color:#4B5563">${esc(t.explanation || "")}</p>
+        <small style="color:#2563EB;font-weight:500">${esc(cleanArticle(t.law_article))}</small>
+      </div>`).join("");
+
+    $("trace-drawer-body").innerHTML = `
+      <div class="kv-2">
+        <div class="kv-tile"><span>Régimen</span><strong>${esc(r.regime_label)}</strong></div>
+        <div class="kv-tile"><span>Huella SHA-256</span><strong class="mono">${esc(String(r.result_hash || "").slice(0, 14))}…</strong></div>
       </div>
+      <h4 style="margin:6px 0 2px;font-size:13px">Alertas jurídicas (${alerts.length})</h4>
+      ${alertHtml}
+      <h4 style="margin:10px 0 2px;font-size:13px">Reglas evaluadas (${trace.length})</h4>
+      ${traceHtml}
     `;
   }
 
-  function renderSimQuickResult(r) {
-    const cs = r.contribution_split || {};
-    $("sim-quick-result").innerHTML = `
-      <h3 class="card-title">Resultado instantáneo</h3>
-      <div style="margin-bottom:14px">
-        <span class="pill pill-sage">${esc(r.regime_label)}</span>
-      </div>
-      <div class="kv-grid" style="grid-template-columns:1fr 1fr">
-        <div class="kv-item"><span class="kv-label">Pensión estimada</span><span class="kv-val">${cop(r.estimated_monthly_benefit_cop)}</span></div>
-        <div class="kv-item"><span class="kv-label">Aporte mensual</span><span class="kv-val">${cop(cs.total_monthly_contribution_cop)}</span></div>
-        <div class="kv-item"><span class="kv-label">Semanas exigidas</span><span class="kv-val">${num(r.required_weeks)}</span></div>
-        <div class="kv-item"><span class="kv-label">Faltantes</span><span class="kv-val">${num(r.weeks_missing_for_pension)}</span></div>
-      </div>
-      <p class="trace-item-body" style="margin-top:14px">${esc(r.summary_explanation || "")}</p>
-      <p class="mono muted" style="margin-top:10px">SHA-256: ${esc(String(r.result_hash || "").slice(0, 24))}…</p>
-    `;
-  }
-
-  /* -------------------- Impacto normativo (SVG nativo) -------------------- */
+  /* -------------------- Cohorte / Impacto -------------------- */
 
   async function runSimulation() {
-    const base = $("imp-base").value;
-    const compare = $("imp-compare").value;
-    const useOv = $("imp-use-override").checked;
-    const body = { base_version: base, compare_version: compare };
-    if (useOv) {
+    const body = {
+      base_version: $("imp-base").value,
+      compare_version: $("imp-compare").value,
+    };
+    if ($("imp-use-override").checked) {
       body.overrides = { umbral_smmlv: Number($("imp-umbral").value) };
     }
     try {
@@ -469,86 +397,48 @@
       state.showAllDiffs = false;
       renderImpact(sim);
     } catch (err) {
-      $("imp-kpis").innerHTML = `<div class="card"><span class="muted">Error: ${esc(err.message)}</span></div>`;
+      $("imp-kpis").innerHTML = `<div class="surface-card">Error: ${esc(err.message)}</div>`;
     }
   }
 
   function renderImpact(sim) {
     const pct = sim.total_evaluated ? (sim.total_changed / sim.total_evaluated) * 100 : 0;
-    const dispDelta = (sim.affected_by_dispositions_compare || 0) - (sim.affected_by_dispositions_base || 0);
-
+    const dDisp = (sim.affected_by_dispositions_compare || 0) - (sim.affected_by_dispositions_base || 0);
     $("imp-kpis").innerHTML = `
-      <div class="kpi-card">
-        <div class="kpi-label">Afiliados evaluados</div>
-        <div class="kpi-value">${num(sim.total_evaluated)}</div>
-        <div class="kpi-sub">Cohorte sintética</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Afectados</div>
-        <div class="kpi-value">${num(sim.total_changed)}</div>
-        <div class="kpi-sub">${num(pct, 1)}% de la cohorte</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Cambios de régimen</div>
-        <div class="kpi-value">${num(sim.regime_transitions_count)}</div>
-        <div class="kpi-sub">Base → Comparación</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">En disposiciones devueltas</div>
-        <div class="kpi-value">${sim.affected_by_dispositions_base} → ${sim.affected_by_dispositions_compare}</div>
-        <div class="kpi-sub">Delta: ${dispDelta > 0 ? "+" : ""}${dispDelta}</div>
-      </div>
+      <div class="kpi-box"><span>Evaluados</span><strong>${num(sim.total_evaluated)}</strong><small>Cohorte sintética</small></div>
+      <div class="kpi-box"><span>Afectados</span><strong>${num(sim.total_changed)}</strong><small>${num(pct, 1)}% del total</small></div>
+      <div class="kpi-box"><span>Cambios de régimen</span><strong>${num(sim.regime_transitions_count)}</strong><small>Base → Comparación</small></div>
+      <div class="kpi-box"><span>En devueltas</span><strong>${sim.affected_by_dispositions_base} → ${sim.affected_by_dispositions_compare}</strong><small>Delta: ${dDisp > 0 ? "+" : ""}${dDisp}</small></div>
     `;
 
-    // Gráfico SVG nativo ancho completo (sin espacio muerto)
     const baseDist = sim.base_regime_distribution || {};
     const compDist = sim.compare_regime_distribution || {};
     const keys = [...new Set([...Object.keys(baseDist), ...Object.keys(compDist)])];
     const maxVal = Math.max(1, ...keys.map((k) => Math.max(baseDist[k] || 0, compDist[k] || 0)));
+    const rowH = 44;
+    const labelW = 200;
+    const barW = 580;
 
-    const rowH = 48;
-    const padTop = 10;
-    const svgH = padTop + keys.length * rowH + 10;
-    const labelW = 240;
-    const barMaxW = 540;
-
-    const REGIME_SHORT = {
-      pilar_contributivo_ahorro_complementario: "Ahorro Compl. (ACCAI)",
-      pilar_contributivo_prima_media: "Prima Media",
-      regimen_transicion: "Transición (Ley 100)",
-      pilar_solidario: "Pilar Solidario",
-      pilar_semicontributivo: "Semicontributivo",
-    };
-
-    const svgRows = keys
-      .map((k, i) => {
-        const y = padTop + i * rowH;
-        const b = baseDist[k] || 0;
-        const c = compDist[k] || 0;
-        const d = c - b;
-        const bw = (b / maxVal) * barMaxW;
-        const cw = (c / maxVal) * barMaxW;
-        const dTxt = d === 0 ? "0" : d > 0 ? `+${d}` : `${d}`;
-        const dColor = d > 0 ? "#4A6F5E" : d < 0 ? "#C06C52" : "#7C8982";
-        const shortName =
-          REGIME_SHORT[k] ||
-          k.replace("Pilar Contributivo — ", "").replace("Régimen de ", "").replace(/_/g, " ");
-        return `
-          <g transform="translate(0, ${y})">
-            <text x="0" y="19" fill="#26302B" font-size="12.5" font-weight="500">${esc(shortName)}</text>
-            <rect x="${labelW}" y="6" width="${barMaxW}" height="10" rx="5" fill="#EDF0ED"/>
-            <rect x="${labelW}" y="6" width="${bw}" height="10" rx="5" fill="#B8C4BC"/>
-            <rect x="${labelW}" y="20" width="${barMaxW}" height="10" rx="5" fill="#EDF0ED"/>
-            <rect x="${labelW}" y="20" width="${cw}" height="10" rx="5" fill="#4A6F5E"/>
-            <text x="${labelW + barMaxW + 14}" y="15" fill="#58665F" font-size="11.5">${b}</text>
-            <text x="${labelW + barMaxW + 14}" y="29" fill="#26302B" font-size="11.5" font-weight="600">${c}</text>
-            <text x="${labelW + barMaxW + 52}" y="23" fill="${dColor}" font-size="12" font-weight="600">(${dTxt})</text>
-          </g>
-        `;
-      })
-      .join("");
-
-    $("imp-svg-chart").innerHTML = `<svg viewBox="0 0 880 ${svgH}" role="img" aria-label="Comparación de distribución por régimen">${svgRows}</svg>`;
+    const rows = keys.map((k, i) => {
+      const y = 10 + i * rowH;
+      const b = baseDist[k] || 0;
+      const c = compDist[k] || 0;
+      const d = c - b;
+      const lbl = REGIME_SHORT[k] || k.replace(/_/g, " ");
+      const dColor = d > 0 ? "#059669" : d < 0 ? "#DC2626" : "#6B7280";
+      return `
+        <g transform="translate(0,${y})">
+          <text x="0" y="18" fill="#111827" font-size="12" font-weight="500">${esc(lbl)}</text>
+          <rect x="${labelW}" y="5" width="${barW}" height="9" rx="4" fill="#F1F5F9"/>
+          <rect x="${labelW}" y="5" width="${(b / maxVal) * barW}" height="9" rx="4" fill="#CBD5E1"/>
+          <rect x="${labelW}" y="18" width="${barW}" height="9" rx="4" fill="#F1F5F9"/>
+          <rect x="${labelW}" y="18" width="${(c / maxVal) * barW}" height="9" rx="4" fill="#2563EB"/>
+          <text x="${labelW + barW + 14}" y="14" fill="#6B7280" font-size="11">${b}</text>
+          <text x="${labelW + barW + 14}" y="27" fill="#111827" font-size="11" font-weight="600">${c}</text>
+          <text x="${labelW + barW + 48}" y="21" fill="${dColor}" font-size="11.5" font-weight="600">(${d > 0 ? "+" : ""}${d})</text>
+        </g>`;
+    }).join("");
+    $("imp-svg-chart").innerHTML = `<svg viewBox="0 0 880 ${20 + keys.length * rowH}">${rows}</svg>`;
     renderDiffTable();
   }
 
@@ -557,89 +447,64 @@
     if (!sim) return;
     const q = ($("imp-search").value || "").toLowerCase().trim();
     const filter = $("imp-filter").value;
-
     let rows = sim.diffs || [];
     if (filter === "changed") rows = rows.filter((d) => d.changed);
     if (filter === "regime") rows = rows.filter((d) => d.regime_changed);
-    if (q) {
-      rows = rows.filter(
-        (d) =>
-          String(d.affiliate_id).toLowerCase().includes(q) ||
-          String(d.base_regime_label).toLowerCase().includes(q) ||
-          String(d.compare_regime_label).toLowerCase().includes(q)
-      );
-    }
+    if (q) rows = rows.filter((d) => `${d.affiliate_id} ${d.base_regime_label} ${d.compare_regime_label}`.toLowerCase().includes(q));
 
-    const totalFiltered = rows.length;
-    const limit = state.showAllDiffs ? totalFiltered : 25;
+    const limit = state.showAllDiffs ? rows.length : 25;
     const shown = rows.slice(0, limit);
+    $("imp-table-count").textContent = `Mostrando ${shown.length} de ${rows.length} afiliados`;
+    $("imp-table-footer").hidden = rows.length <= limit;
+    $("btn-show-all-diffs").textContent = `Ver todas las ${rows.length} filas`;
 
-    $("imp-table-count").textContent = `Mostrando ${shown.length} de ${totalFiltered} afiliados`;
-    const footer = $("imp-table-footer");
-    footer.hidden = totalFiltered <= limit;
-    $("btn-show-all-diffs").textContent = `Ver todas las ${totalFiltered} filas`;
-
-    $("imp-tbody").innerHTML = shown
-      .map(
-        (d) => `
-        <tr class="clickable" data-id="${esc(d.affiliate_id)}">
-          <td class="mono">${esc(d.affiliate_id)}</td>
-          <td>${d.age} años · ${d.sex === "F" ? "M" : "H"}</td>
-          <td>${num(d.salary_smmlv, 1)} SMMLV</td>
-          <td>${esc(d.base_regime_label)}</td>
-          <td>${d.regime_changed ? `<span class="pill pill-sage">${esc(d.compare_regime_label)}</span>` : esc(d.compare_regime_label)}</td>
-          <td class="num">${cop(d.benefit_delta_cop)}</td>
-        </tr>`
-      )
-      .join("");
+    $("imp-tbody").innerHTML = shown.map((d) => `
+      <tr class="clickable" data-id="${esc(d.affiliate_id)}">
+        <td class="mono">${esc(d.affiliate_id)}</td>
+        <td>${d.age} años · ${d.sex === "F" ? "M" : "H"}</td>
+        <td>${num(d.salary_smmlv, 1)} SMMLV</td>
+        <td>${esc(d.base_regime_label)}</td>
+        <td>${d.regime_changed ? `<span class="chip chip-blue">${esc(d.compare_regime_label)}</span>` : esc(d.compare_regime_label)}</td>
+        <td class="num">${cop(d.benefit_delta_cop)}</td>
+      </tr>`).join("");
 
     $("imp-tbody").querySelectorAll("tr.clickable").forEach((tr) => {
       tr.addEventListener("click", () => {
         const diff = (sim.diffs || []).find((x) => x.affiliate_id === tr.dataset.id);
-        if (diff) openDiffModal(diff);
+        if (!diff) return;
+        $("diff-modal-title").textContent = `${diff.affiliate_id} · Detalle de impacto`;
+        $("diff-modal-body").innerHTML = `
+          <div class="kv-2">
+            <div class="kv-tile"><span>Régimen base</span><strong>${esc(diff.base_regime_label)}</strong></div>
+            <div class="kv-tile"><span>Comparación</span><strong>${esc(diff.compare_regime_label)}</strong></div>
+            <div class="kv-tile"><span>Beneficio base</span><strong>${cop(diff.base_benefit_cop)}</strong></div>
+            <div class="kv-tile"><span>Beneficio comparación</span><strong>${cop(diff.compare_benefit_cop)}</strong></div>
+          </div>
+          <p style="font-size:12.5px;margin:0;color:#4B5563">${esc(diff.explanation || "Sin cambio.")}</p>
+          <small class="muted">Reglas responsables: ${esc((diff.responsible_rules || []).join(", ") || "Ninguna")}</small>
+        `;
+        $("diff-modal").hidden = false;
       });
     });
   }
 
-  function openDiffModal(d) {
-    $("diff-modal-title").textContent = `${d.affiliate_id} · Detalle de impacto`;
-    $("diff-modal-body").innerHTML = `
-      <div class="kv-grid">
-        <div class="kv-item"><span class="kv-label">Régimen base</span><span class="kv-val">${esc(d.base_regime_label)}</span></div>
-        <div class="kv-item"><span class="kv-label">Régimen comparación</span><span class="kv-val">${esc(d.compare_regime_label)}</span></div>
-        <div class="kv-item"><span class="kv-label">Beneficio base</span><span class="kv-val">${cop(d.base_benefit_cop)}</span></div>
-        <div class="kv-item"><span class="kv-label">Beneficio comparación</span><span class="kv-val">${cop(d.compare_benefit_cop)}</span></div>
-      </div>
-      <p class="trace-item-body" style="margin-top:14px">${esc(d.explanation || "Sin cambio en el escenario comparado.")}</p>
-      <p class="muted" style="font-size:12px;margin-top:10px">Reglas responsables: ${esc((d.responsible_rules || []).join(", ") || "Ninguna")}</p>
-    `;
-    $("diff-modal").hidden = false;
-  }
-
-  /* -------------------- Catálogo -------------------- */
+  /* -------------------- Reglas & Riesgo -------------------- */
 
   function renderCatalog() {
-    $("cat-devueltas-count").textContent = `${state.dispositions.length} devueltas`;
-    $("cat-dispositions-grid").innerHTML = state.dispositions
-      .map(
-        (d) => `
-        <div class="disp-card">
-          <div class="disp-head">
-            <span class="disp-article">${esc(cleanArticle(d.article))}</span>
-            <span class="pill ${d.risk_level === "alto" ? "pill-terra" : "pill-sand"}">${esc(d.risk_level || "medio")}</span>
-          </div>
-          <h3 class="disp-topic">${esc(d.topic)}</h3>
-          <p class="disp-summary">${esc(d.summary || d.risk_note || "")}</p>
-        </div>`
-      )
-      .join("");
+    $("rail-risk-count").textContent = state.dispositions.length;
+    $("risk-count-badge").textContent = `${state.dispositions.length} devueltas`;
+    $("risk-grid").innerHTML = state.dispositions.map((d) => `
+      <div class="risk-card">
+        <div class="risk-card-head">
+          <strong style="font-size:12px">${esc(cleanArticle(d.article))}</strong>
+          <span class="chip ${d.risk_level === "alto" ? "chip-coral" : "chip-amber"}">${esc(d.risk_level || "medio")}</span>
+        </div>
+        <h3>${esc(d.topic)}</h3>
+        <p>${esc(d.summary || d.risk_note || "")}</p>
+      </div>`).join("");
 
-    // Pilares normalizados sin duplicados de mayúsculas/minúsculas
     const pillars = [...new Set(state.rules.map((r) => normalizePillar(r.pillar)))].sort();
-    $("cat-pillar").innerHTML =
-      `<option value="">Todos los pilares</option>` +
-      pillars.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
-
+    $("cat-pillar").innerHTML = `<option value="">Todos los pilares</option>` + pillars.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
     renderRulesTable();
   }
 
@@ -647,33 +512,24 @@
     const q = ($("cat-search").value || "").toLowerCase().trim();
     const pillar = $("cat-pillar").value;
     const status = $("cat-status").value;
-
-    const filtered = state.rules.filter((r) => {
+    const rows = state.rules.filter((r) => {
       if (pillar && normalizePillar(r.pillar) !== pillar) return false;
       if (status && r.status !== status) return false;
-      if (q) {
-        const hay = `${r.id} ${r.title} ${r.law_article}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
+      if (q && !`${r.id} ${r.title} ${r.law_article}`.toLowerCase().includes(q)) return false;
       return true;
     });
-
-    $("cat-rules-count").textContent = `${filtered.length} de ${state.rules.length} reglas`;
-    $("cat-rules-tbody").innerHTML = filtered
-      .map(
-        (r) => `
-        <tr>
-          <td class="mono">${esc(r.id)}</td>
-          <td>${esc(r.title)}</td>
-          <td>${esc(normalizePillar(r.pillar))}</td>
-          <td class="muted">${esc(cleanArticle(r.law_article))}</td>
-          <td>${statusPill(r.status)}</td>
-        </tr>`
-      )
-      .join("");
+    $("cat-rules-count").textContent = `${rows.length} de ${state.rules.length} reglas`;
+    $("cat-rules-tbody").innerHTML = rows.map((r) => `
+      <tr>
+        <td class="mono">${esc(r.id)}</td>
+        <td>${esc(r.title)}</td>
+        <td>${esc(normalizePillar(r.pillar))}</td>
+        <td class="muted">${esc(cleanArticle(r.law_article))}</td>
+        <td>${statusChip(r.status)}</td>
+      </tr>`).join("");
   }
 
-  /* -------------------- Versiones y auditoría -------------------- */
+  /* -------------------- Aprobaciones & Auditoría -------------------- */
 
   async function loadAuditAndVersions() {
     try {
@@ -683,43 +539,35 @@
       renderVersions();
       renderAudit();
     } catch (err) {
-      showAudFeedback(`Error cargando auditoría: ${err.message}`, true);
+      showAudMsg(`Error cargando auditoría: ${err.message}`, true);
     }
   }
 
-  function showAudFeedback(msg, isErr = false) {
+  function showAudMsg(msg, isErr = false) {
     const el = $("aud-feedback");
     el.hidden = false;
     el.textContent = msg;
-    el.className = `toast-inline ${isErr ? "err" : "ok"}`;
+    el.className = `inline-alert ${isErr ? "err" : "ok"}`;
   }
 
   function renderVersions() {
-    $("aud-versions-grid").innerHTML = state.versions
-      .map(
-        (v) => `
-        <div class="version-card">
-          <div class="version-head">
-            <div>
-              <div class="version-id">${esc(v.version_id)}</div>
-              <div class="muted" style="font-size:12px">${esc(v.label || "")}</div>
-            </div>
-            ${statusPill(v.status)}
+    $("aud-versions-grid").innerHTML = state.versions.map((v) => `
+      <div class="version-card">
+        <div class="version-head">
+          <div>
+            <strong style="font-size:14.5px">${esc(v.version_id)}</strong>
+            <div class="muted" style="font-size:12px">${esc(v.label || "")}</div>
           </div>
-          <p class="disp-summary">${esc(v.description || "")}</p>
-          <div class="hash-box">SHA-256: ${esc(v.sha256_fingerprint || "—")}</div>
-          <div class="muted" style="font-size:11.5px">
-            Creado por: <strong>${esc(v.created_by || "—")}</strong> (${esc(v.created_by_role || "maker")})
-            ${v.reviewed_by ? ` · Revisado por: <strong>${esc(v.reviewed_by)}</strong>` : ""}
-          </div>
-          <div class="version-actions">
-            <button class="btn btn-ghost btn-sm" data-action="submit" data-ver="${esc(v.version_id)}">Enviar a revisión</button>
-            <button class="btn btn-primary btn-sm" data-action="approve" data-ver="${esc(v.version_id)}">Aprobar</button>
-            <button class="btn btn-terra btn-sm" data-action="reject" data-ver="${esc(v.version_id)}">Rechazar</button>
-          </div>
-        </div>`
-      )
-      .join("");
+          ${statusChip(v.status)}
+        </div>
+        <div class="hash-box">SHA-256: ${esc(v.sha256_fingerprint || "—")}</div>
+        <div class="muted" style="font-size:11.5px">Maker: <strong>${esc(v.created_by || "—")}</strong> (${esc(v.created_by_role || "maker")})</div>
+        <div class="version-actions">
+          <button class="btn btn-outline btn-sm" data-action="submit" data-ver="${esc(v.version_id)}">Enviar</button>
+          <button class="btn btn-primary btn-sm" data-action="approve" data-ver="${esc(v.version_id)}">Aprobar</button>
+          <button class="btn btn-danger btn-sm" data-action="reject" data-ver="${esc(v.version_id)}">Rechazar</button>
+        </div>
+      </div>`).join("");
 
     $("aud-versions-grid").querySelectorAll("button[data-action]").forEach((btn) => {
       btn.addEventListener("click", async () => {
@@ -734,10 +582,10 @@
               notes: $("aud-notes").value.trim(),
             }),
           });
-          showAudFeedback(`Acción "${btn.dataset.action}" registrada sobre ${btn.dataset.ver}.`);
+          showAudMsg(`Acción "${btn.dataset.action}" aplicada a ${btn.dataset.ver}.`);
           loadAuditAndVersions();
         } catch (err) {
-          showAudFeedback(`Bloqueado (${err.status || "error"}): ${err.message}`, true);
+          showAudMsg(`Bloqueado (${err.status || "error"}): ${err.message}`, true);
         }
       });
     });
@@ -746,98 +594,89 @@
   function renderAudit() {
     $("aud-count").textContent = `${state.auditLog.length} evento${state.auditLog.length === 1 ? "" : "s"}`;
     const list = [...state.auditLog].reverse();
-    $("aud-timeline").innerHTML = list.length
-      ? list
-          .map(
-            (e) => `
-            <div class="audit-entry">
-              <div class="audit-entry-head">
-                <strong>${esc(e.action)}</strong>
-                <span class="pill pill-neutral">${esc(e.version_id)}</span>
-                <span class="muted">${esc(e.from_status || "—")} → ${esc(e.to_status || "—")}</span>
-              </div>
-              <div class="audit-entry-meta">
-                ${esc(e.actor)} (${esc(e.role)}) · ${esc(e.timestamp || "")} · hash <span class="mono">${esc(String(e.entry_hash || "").slice(0, 12))}</span>
-              </div>
-            </div>`
-          )
-          .join("")
-      : `<p class="muted">Sin eventos registrados aún.</p>`;
+    $("aud-timeline").innerHTML = list.map((e) => `
+      <div class="tl-item">
+        <div><strong>${esc(e.action)}</strong> · <span class="chip chip-neutral">${esc(e.version_id)}</span> <span class="muted">${esc(e.from_status || "—")} → ${esc(e.to_status || "—")}</span></div>
+        <div class="tl-meta">${esc(e.actor)} (${esc(e.role)}) · ${esc(e.timestamp || "")} · <span class="mono">${esc(String(e.entry_hash || "").slice(0, 12))}</span></div>
+      </div>`).join("") || `<p class="muted">Sin eventos.</p>`;
   }
 
   /* -------------------- Bootstrap -------------------- */
 
   async function init() {
-    setupNav();
-    setupAccordions();
+    document.querySelectorAll(".rail-item").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
+    window.addEventListener("resize", () => requestAnimationFrame(drawWires));
 
-    // Events: cutoffs en Hoy
-    document.querySelectorAll(".cutoff-btn").forEach((btn) => {
+    // Rail search jumps straight to Reglas
+    $("rail-search").addEventListener("input", () => {
+      const q = $("rail-search").value;
+      $("cat-search").value = q;
+      renderRulesTable();
+      if (q.trim().length >= 2) switchView("reglas");
+    });
+
+    // Drawers & Modals
+    $("btn-open-sim-drawer").addEventListener("click", () => { $("sim-drawer").hidden = false; });
+    $("btn-close-sim").addEventListener("click", () => { $("sim-drawer").hidden = true; });
+    $("sim-drawer").addEventListener("click", (e) => { if (e.target === $("sim-drawer")) $("sim-drawer").hidden = true; });
+
+    const openTrace = () => { $("trace-drawer").hidden = false; };
+    $("btn-open-trace").addEventListener("click", openTrace);
+    $("node-alert-btn").addEventListener("click", openTrace);
+    $("btn-close-trace").addEventListener("click", () => { $("trace-drawer").hidden = true; });
+    $("trace-drawer").addEventListener("click", (e) => { if (e.target === $("trace-drawer")) $("trace-drawer").hidden = true; });
+
+    $("diff-modal-close").addEventListener("click", () => { $("diff-modal").hidden = true; });
+    $("diff-modal").addEventListener("click", (e) => { if (e.target === $("diff-modal")) $("diff-modal").hidden = true; });
+
+    // Toggles
+    $("toggle-vars").addEventListener("change", () => { $("vars-bar").hidden = !$("toggle-vars").checked; });
+    $("toggle-v2").addEventListener("change", () => evaluateCurrent());
+
+    // Scrubber inferior
+    document.querySelectorAll(".stop-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".cutoff-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        state.cutoff = btn.dataset.cutoff;
-        $("sim-cutoff").value = state.cutoff;
-        evaluateCurrent(null, state.cutoff);
+        setCutoffUI(btn.dataset.cutoff);
+        evaluateCurrent(null, btn.dataset.cutoff);
       });
     });
 
-    // Events: Simulador
-    $("sim-preset").addEventListener("change", () => {
-      const gc = state.goldenCases.find((g) => g.id === $("sim-preset").value);
+    // Preset selectors
+    const onPresetChange = (id) => {
+      const gc = state.goldenCases.find((g) => g.id === id);
       if (gc) {
-        applyGoldenCaseToForm(gc);
+        applyGoldenCase(gc);
         evaluateCurrent(gc.affiliate, gc.reference_cutoff_date || state.cutoff);
       }
-    });
-    $("sim-form").addEventListener("submit", (e) => {
+    };
+    $("flow-preset-select").addEventListener("change", () => onPresetChange($("flow-preset-select").value));
+    $("sim-preset").addEventListener("change", () => onPresetChange($("sim-preset").value));
+
+    $("sim-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       state.activePresetId = "SIM-CUSTOM";
-      state.cutoff = $("sim-cutoff").value;
-      evaluateCurrent();
-    });
-    $("btn-evaluate-goto").addEventListener("click", async () => {
-      state.cutoff = $("sim-cutoff").value;
+      setCutoffUI($("sim-cutoff").value);
       await evaluateCurrent();
-      switchView("hoy");
+      $("sim-drawer").hidden = true;
+      switchView("flujo");
     });
     $("btn-sim-reset").addEventListener("click", () => {
-      const rosa = state.goldenCases.find((g) => g.id === "GC-001") || state.goldenCases[0];
-      if (rosa) {
-        applyGoldenCaseToForm(rosa);
-        evaluateCurrent(rosa.affiliate, rosa.reference_cutoff_date);
-      }
+      onPresetChange("GC-001");
     });
 
-    // Events: Impacto
-    $("imp-umbral").addEventListener("input", () => {
-      $("imp-umbral-val").textContent = `${num($("imp-umbral").value, 1)} SMMLV`;
-    });
+    // Impacto
+    $("imp-umbral").addEventListener("input", () => { $("imp-umbral-val").textContent = `${num($("imp-umbral").value, 1)} SMMLV`; });
     $("btn-run-sim").addEventListener("click", runSimulation);
     $("imp-search").addEventListener("input", renderDiffTable);
-    $("imp-filter").addEventListener("change", () => {
-      state.showAllDiffs = false;
-      renderDiffTable();
-    });
-    $("btn-show-all-diffs").addEventListener("click", () => {
-      state.showAllDiffs = true;
-      renderDiffTable();
-    });
+    $("imp-filter").addEventListener("change", () => { state.showAllDiffs = false; renderDiffTable(); });
+    $("btn-show-all-diffs").addEventListener("click", () => { state.showAllDiffs = true; renderDiffTable(); });
 
-    // Events: Catálogo
+    // Reglas
     $("cat-search").addEventListener("input", renderRulesTable);
     $("cat-pillar").addEventListener("change", renderRulesTable);
     $("cat-status").addEventListener("change", renderRulesTable);
 
-    // Modal
-    $("diff-modal-close").addEventListener("click", () => {
-      $("diff-modal").hidden = true;
-    });
-    $("diff-modal").addEventListener("click", (e) => {
-      if (e.target === $("diff-modal")) $("diff-modal").hidden = true;
-    });
-
-    // Carga inicial en paralelo
+    // Carga inicial
     try {
       const [rulesRes, dispRes, gcRes] = await Promise.all([
         api("/api/rules?version=v1"),
@@ -848,19 +687,20 @@
       state.dispositions = dispRes.dispositions || [];
       state.goldenCases = gcRes.golden_cases || [];
 
-      renderPresetStrip();
+      const opts = state.goldenCases.map((gc) => `<option value="${esc(gc.id)}">${esc(gc.id)} — ${esc(gc.description.slice(0, 44))}</option>`).join("");
+      $("flow-preset-select").innerHTML = opts;
+      $("sim-preset").innerHTML = opts;
       renderCatalog();
 
       const rosa = state.goldenCases.find((g) => g.id === "GC-001") || state.goldenCases[0];
       if (rosa) {
-        applyGoldenCaseToForm(rosa);
+        applyGoldenCase(rosa);
         await evaluateCurrent(rosa.affiliate, rosa.reference_cutoff_date);
       }
-      // Precargar Impacto y Auditoría para cambio instantáneo de pestañas
       runSimulation();
       loadAuditAndVersions();
     } catch (err) {
-      $("hoy-sub").textContent = `No se pudo conectar con la API: ${err.message}`;
+      $("node-in-meta").textContent = `Error de conexión: ${err.message}`;
     }
   }
 

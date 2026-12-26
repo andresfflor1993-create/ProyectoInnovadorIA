@@ -4,432 +4,338 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>P18 · Motor Normativo Pensional</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%2326302B' stroke-width='5' stroke-dasharray='50 20' stroke-linecap='round' transform='rotate(-90 16 16)'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%234A6F5E'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='7' fill='%23111827'/%3E%3Cpath d='M9 16h6l4-5h4M15 16l4 5h4' fill='none' stroke='%2360A5FA' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- ==================== MENÚ LATERAL IZQUIERDO ==================== -->
-    <aside class="sidebar" aria-label="Navegación principal">
-      <div class="brand">
-        <svg class="brand-mark" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
-          <circle cx="16" cy="16" r="11" fill="none" stroke="#26302B" stroke-width="4.5" stroke-dasharray="52 18" stroke-linecap="round" transform="rotate(-90 16 16)" />
-          <circle cx="16" cy="16" r="3" fill="#4A6F5E" />
-        </svg>
-        <div class="brand-text">
-          <span class="brand-title">P18 · Motor</span>
-          <span class="brand-sub">Normativo Pensional</span>
+  <div class="workbench">
+    <!-- ==================== BARRA SUPERIOR LIMPIA ==================== -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L20 7v10l-8 5-8-5V7z" />
+            <path d="M12 22V12M20 7l-8 5-8-5" />
+          </svg>
+        </div>
+        <div class="brand-titles">
+          <div class="brand-row">
+            <strong class="brand-code">P18</strong>
+            <span class="brand-name">Motor Normativo Pensional</span>
+            <span class="ver-badge" id="topbar-ver-badge">v1.0 · Vigente</span>
+          </div>
+          <span class="brand-crumb" id="topbar-crumb">Simulaciones / Flujo de transición</span>
         </div>
       </div>
 
-      <nav class="nav-list" role="tablist" aria-orientation="vertical">
-        <button class="nav-item active" data-view="hoy" role="tab" aria-selected="true" id="nav-hoy">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z" />
-          </svg>
-          <span>Hoy</span>
-          <span class="nav-dot" aria-hidden="true"></span>
+      <div class="topbar-actions">
+        <button class="btn btn-outline btn-sm" id="btn-open-trace" type="button">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          Traza (<span id="topbar-trace-count">0</span>)
         </button>
-
-        <button class="nav-item" data-view="simulador" role="tab" aria-selected="false" id="nav-simulador">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="4" y="3" width="16" height="18" rx="2.5" />
-            <path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2" />
-          </svg>
-          <span>Simulador</span>
+        <button class="btn btn-primary btn-sm" id="btn-open-sim-drawer" type="button">
+          + Nueva simulación
         </button>
-
-        <button class="nav-item" data-view="impacto" role="tab" aria-selected="false" id="nav-impacto">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 17l6-6 4 4 8-8" />
-            <path d="M14 7h7v7" />
-          </svg>
-          <span>Impacto</span>
-        </button>
-
-        <button class="nav-item" data-view="catalogo" role="tab" aria-selected="false" id="nav-catalogo">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v17H6.5A2.5 2.5 0 0 0 4 21V5.5z" />
-            <path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H12v17h5.5a2.5 2.5 0 0 1 2.5 1V5.5z" />
-          </svg>
-          <span>Catálogo</span>
-        </button>
-
-        <button class="nav-item" data-view="auditoria" role="tab" aria-selected="false" id="nav-auditoria">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
-            <rect x="9" y="3" width="6" height="4" rx="1" />
-            <path d="M9 14l2 2 4-4" />
-          </svg>
-          <span>Auditoría</span>
-        </button>
-      </nav>
-
-      <div class="sidebar-footer">
-        <div class="sidebar-profile">
-          <div class="avatar-xs" aria-hidden="true" id="sidebar-avatar">RM</div>
-          <div class="sidebar-profile-meta">
-            <span class="sidebar-profile-name" id="sidebar-profile-name">Rosa · GC-001</span>
-            <span class="sidebar-version-pill" id="sidebar-version-pill">v1.0 · Activo</span>
-          </div>
-        </div>
-        <p class="sidebar-disclaimer">Datos sintéticos · P18 v0.2</p>
       </div>
-    </aside>
+    </header>
 
-    <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
-    <main class="main-canvas">
-      <!-- Barra superior móvil -->
-      <header class="mobile-header">
-        <span class="brand-title">P18 · Motor Normativo Pensional</span>
-        <span class="pill pill-sage" id="mobile-status">v1.0</span>
-      </header>
-
-      <!-- ============ VISTA 1: HOY (Historia visual del afiliado) ============ -->
-      <section class="view active" id="view-hoy" role="tabpanel" aria-labelledby="nav-hoy">
-        <div class="view-container">
-          <!-- Cabecera con cápsula del afiliado y estado -->
-          <div class="hoy-topbar">
-            <div class="affiliate-pill">
-              <div class="avatar-md" id="hoy-avatar">R</div>
-              <div>
-                <h1 class="affiliate-title" id="hoy-title">Rosa · 52 años · 1.010 sem.</h1>
-                <p class="affiliate-sub" id="hoy-sub">Mujer · Cargando evaluación…</p>
-              </div>
-            </div>
-
-            <div class="hoy-topbar-right">
-              <span class="status-chip status-chip-sage" id="hoy-goal-chip">Calculando…</span>
-              <span class="sync-note" id="hoy-sync-note">Determinista · Sin IA</span>
-            </div>
-          </div>
-
-          <!-- Casos rápidos en una sola línea limpia -->
-          <div class="preset-strip" id="hoy-preset-strip" aria-label="Casos rápidos"></div>
-
-          <hr class="hairline" />
-
-          <!-- Bloque 1: Estado y proyección de semanas -->
-          <div class="block">
-            <div class="block-header">
-              <h2 class="section-heading">Estado y proyección de semanas</h2>
-              <div class="inline-cutoff" aria-label="Fecha de corte">
-                <button class="cutoff-btn active" data-cutoff="2025-07-01">2025</button>
-                <button class="cutoff-btn" data-cutoff="2027-04-01">2027</button>
-                <button class="cutoff-btn" data-cutoff="2028-04-01">2028</button>
-              </div>
-            </div>
-            <div class="weeks-track-card" id="hoy-weeks-track">
-              <!-- Generado por JS -->
-            </div>
-          </div>
-
-          <!-- Bloque 2: Dos tarjetas limpias (Donut + Desglose por tramos) -->
-          <div class="two-col-grid">
-            <div class="card">
-              <h3 class="card-title">Composición del aporte mensual</h3>
-              <div class="donut-layout" id="hoy-donut-container">
-                <!-- SVG Donut generado por JS -->
-              </div>
-            </div>
-
-            <div class="card">
-              <h3 class="card-title">Distribución y destino</h3>
-              <div class="bars-breakdown" id="hoy-breakdown-bars">
-                <!-- Mini barras limpias generadas por JS -->
-              </div>
-            </div>
-          </div>
-
-          <!-- Bloque 3: 3 tarjetas expandibles de una sola línea -->
-          <div class="accordion-stack">
-            <!-- Acordeón 1: Régimen asignado -->
-            <div class="accordion-card" id="acc-regime">
-              <button class="accordion-trigger" type="button" aria-expanded="false" data-target="acc-regime-body">
-                <div class="accordion-left">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="4" y="3" width="16" height="18" rx="2" />
-                    <path d="M9 8h6M9 12h6M9 16h4" />
-                  </svg>
-                  <span class="accordion-title">Régimen asignado</span>
-                </div>
-                <div class="accordion-right">
-                  <span class="pill pill-sage" id="acc-regime-pill">—</span>
-                  <svg class="chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-                </div>
-              </button>
-              <div class="accordion-body" id="acc-regime-body" hidden></div>
-            </div>
-
-            <!-- Acordeón 2: Alertas jurídicas (disposiciones devueltas) -->
-            <div class="accordion-card" id="acc-alerts">
-              <button class="accordion-trigger" type="button" aria-expanded="false" data-target="acc-alerts-body">
-                <div class="accordion-left">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#C06C52" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M12 3l9.5 16.5H2.5L12 3z" />
-                    <path d="M12 9v4M12 16.5h.01" />
-                  </svg>
-                  <span class="accordion-title" id="acc-alerts-title">Alertas jurídicas</span>
-                </div>
-                <div class="accordion-right">
-                  <span class="pill pill-terra" id="acc-alerts-pill">—</span>
-                  <span class="accordion-meta" id="acc-alerts-meta">Sentencia C-264 de 2026</span>
-                  <svg class="chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-                </div>
-              </button>
-              <div class="accordion-body" id="acc-alerts-body" hidden></div>
-            </div>
-
-            <!-- Acordeón 3: Traza auditable -->
-            <div class="accordion-card" id="acc-trace">
-              <button class="accordion-trigger" type="button" aria-expanded="false" data-target="acc-trace-body">
-                <div class="accordion-left">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#4A6F5E" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M12 2l7 3.5v6c0 4.5-3 8.5-7 10.5-4-2-7-6-7-10.5v-6L12 2z" />
-                    <path d="M9 12l2 2 4-4" />
-                  </svg>
-                  <span class="accordion-title">Traza auditable</span>
-                </div>
-                <div class="accordion-right">
-                  <span class="accordion-meta mono" id="acc-trace-meta">SHA-256 —</span>
-                  <svg class="chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-                </div>
-              </button>
-              <div class="accordion-body" id="acc-trace-body" hidden></div>
-            </div>
-          </div>
-
-          <p class="canvas-footnote">
-            Demostración con datos sintéticos · Reglas derivadas de P18 v0.2 (requieren validación jurídica y actuarial).
-          </p>
+    <!-- ==================== CUERPO: RAIL IZQUIERDO + WORKSPACE ==================== -->
+    <div class="workbench-body">
+      <aside class="rail" aria-label="Navegación principal">
+        <div class="rail-search-wrap">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input type="search" id="rail-search" class="rail-search" placeholder="Buscar regla o artículo…" />
         </div>
-      </section>
 
-      <!-- ============ VISTA 2: SIMULADOR (Parámetros editables) ============ -->
-      <section class="view" id="view-simulador" role="tabpanel" aria-labelledby="nav-simulador" hidden>
-        <div class="view-container">
-          <div class="view-header">
+        <nav class="rail-nav" role="tablist" aria-orientation="vertical">
+          <button class="rail-item active" data-view="flujo" role="tab" aria-selected="true" id="nav-flujo">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="5" cy="12" r="2.5" /><circle cx="19" cy="6" r="2.5" /><circle cx="19" cy="18" r="2.5" />
+              <path d="M7.5 12h4l5-6M11.5 12l5 6" />
+            </svg>
+            <span>Flujo</span>
+          </button>
+
+          <button class="rail-item" data-view="cohorte" role="tab" aria-selected="false" id="nav-cohorte">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            <span>Cohorte</span>
+          </button>
+
+          <button class="rail-item" data-view="reglas" role="tab" aria-selected="false" id="nav-reglas">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="3" width="16" height="18" rx="2" />
+              <path d="M8 8h8M8 12h8M8 16h5" />
+            </svg>
+            <span>Reglas</span>
+          </button>
+
+          <button class="rail-item" data-view="riesgo" role="tab" aria-selected="false" id="nav-riesgo">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3l9.5 16.5H2.5L12 3z" />
+              <path d="M12 9v4M12 16.5h.01" />
+            </svg>
+            <span>Riesgo</span>
+            <span class="rail-count" id="rail-risk-count">9</span>
+          </button>
+
+          <button class="rail-item" data-view="aprobaciones" role="tab" aria-selected="false" id="nav-aprobaciones">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M8.5 12.5l2.5 2.5 4.5-5" />
+            </svg>
+            <span>Aprobaciones</span>
+          </button>
+        </nav>
+
+        <div class="rail-footer">
+          <div class="rail-env">
+            <span class="env-dot"></span>
             <div>
-              <h1 class="page-title">Simulador de afiliado</h1>
-              <p class="page-sub">Ajusta parámetros y recalcula al instante con trazabilidad legal.</p>
-            </div>
-            <button class="btn btn-primary" id="btn-evaluate-goto" type="button">Calcular y ver historia</button>
-          </div>
-
-          <div class="sim-grid">
-            <form class="card form-card" id="sim-form">
-              <div class="form-row">
-                <label class="field">
-                  <span>Caso dorado</span>
-                  <select id="sim-preset"></select>
-                </label>
-                <label class="field">
-                  <span>Versión de reglas</span>
-                  <select id="sim-version">
-                    <option value="v1">v1.0 · Vigente</option>
-                    <option value="v2">v2.0 · Simulación</option>
-                  </select>
-                </label>
-              </div>
-
-              <div class="form-row">
-                <label class="field">
-                  <span>Nombre / etiqueta</span>
-                  <input type="text" id="sim-name" value="Rosa Mendoza" />
-                </label>
-                <label class="field">
-                  <span>Fecha de corte</span>
-                  <select id="sim-cutoff">
-                    <option value="2025-07-01">2025-07-01 · Original</option>
-                    <option value="2027-04-01" selected>2027-04-01 · Reforma</option>
-                    <option value="2028-04-01">2028-04-01 · Simulación v2</option>
-                  </select>
-                </label>
-              </div>
-
-              <div class="form-row-3">
-                <label class="field">
-                  <span>Edad</span>
-                  <input type="number" id="sim-age" min="18" max="100" value="52" />
-                </label>
-                <label class="field">
-                  <span>Sexo</span>
-                  <select id="sim-sex">
-                    <option value="F" selected>Mujer</option>
-                    <option value="M">Hombre</option>
-                  </select>
-                </label>
-                <label class="field">
-                  <span>Hijos</span>
-                  <input type="number" id="sim-children" min="0" max="10" value="0" />
-                </label>
-              </div>
-
-              <div class="form-row-3">
-                <label class="field">
-                  <span>Semanas totales</span>
-                  <input type="number" id="sim-weeks" min="0" max="3000" value="1010" />
-                </label>
-                <label class="field">
-                  <span>Salario (SMMLV)</span>
-                  <input type="number" id="sim-salary" min="0" max="50" step="0.1" value="3.0" />
-                </label>
-                <label class="field">
-                  <span>Año cálculo</span>
-                  <input type="number" id="sim-year" min="2025" max="2040" value="2027" />
-                </label>
-              </div>
-
-              <div class="form-checks">
-                <label class="check-label">
-                  <input type="checkbox" id="sim-poverty" />
-                  <span>Vulnerabilidad / pobreza</span>
-                </label>
-                <label class="check-label">
-                  <input type="checkbox" id="sim-bond" />
-                  <span>Tiene bono pensional</span>
-                </label>
-                <label class="check-label">
-                  <input type="checkbox" id="sim-ethnic" />
-                  <span>Comunidad étnica o rural</span>
-                </label>
-              </div>
-
-              <div class="form-actions">
-                <button class="btn btn-primary" type="submit">Evaluar caso</button>
-                <button class="btn btn-ghost" type="button" id="btn-sim-reset">Restablecer Rosa</button>
-              </div>
-            </form>
-
-            <div class="card sim-preview-card" id="sim-quick-result">
-              <p class="muted">Cargando resultado…</p>
+              <strong>P18 v0.2 · Demo</strong>
+              <span>Datos sintéticos</span>
             </div>
           </div>
         </div>
-      </section>
+      </aside>
 
-      <!-- ============ VISTA 3: IMPACTO NORMATIVO ============ -->
-      <section class="view" id="view-impacto" role="tabpanel" aria-labelledby="nav-impacto" hidden>
-        <div class="view-container">
-          <div class="view-header">
-            <div>
-              <h1 class="page-title">Impacto normativo</h1>
-              <p class="page-sub">Comparación sobre cohorte sintética de 250 afiliados.</p>
-            </div>
-            <button class="btn btn-primary" id="btn-run-sim" type="button">Simular impacto</button>
-          </div>
-
-          <div class="card controls-strip">
-            <label class="field compact">
-              <span>Escenario base</span>
-              <select id="imp-base">
-                <option value="v1" selected>v1.0 · Vigente (2.3 SMMLV)</option>
-                <option value="v2">v2.0 · Simulación (3.0 SMMLV)</option>
-              </select>
-            </label>
-            <label class="field compact">
-              <span>Comparar con</span>
-              <select id="imp-compare">
-                <option value="v2" selected>v2.0 · Simulación (3.0 SMMLV)</option>
-                <option value="v1">v1.0 · Vigente (2.3 SMMLV)</option>
-              </select>
-            </label>
-            <div class="slider-field">
-              <div class="slider-head">
-                <span>Override umbral</span>
-                <strong id="imp-umbral-val">2.3 SMMLV</strong>
+      <!-- ==================== ÁREA PRINCIPAL ==================== -->
+      <main class="workspace">
+        <!-- ============ VISTA 1: FLUJO (Diagrama interactivo de nodos) ============ -->
+        <section class="view active" id="view-flujo" role="tabpanel" aria-labelledby="nav-flujo">
+          <div class="flow-stage">
+            <!-- Barra superior flotante del lienzo -->
+            <div class="flow-toolbar">
+              <div class="flow-toolbar-left">
+                <span class="flow-title">Visualizador de Flujo · Ley 2381</span>
+                <select id="flow-preset-select" class="pill-select" aria-label="Seleccionar caso dorado"></select>
+                <span class="chip chip-blue" id="flow-umbral-chip">Umbral: 2,3 SMMLV</span>
               </div>
-              <input type="range" id="imp-umbral" min="1.0" max="5.0" step="0.1" value="2.3" />
-            </div>
-            <label class="check-label compact-check">
-              <input type="checkbox" id="imp-use-override" />
-              <span>Aplicar override</span>
-            </label>
-          </div>
 
-          <div class="kpi-grid-4" id="imp-kpis">
-            <!-- KPIs generados por JS -->
-          </div>
-
-          <div class="card">
-            <div class="card-head-row">
-              <h2 class="card-title">Distribución por régimen (Base vs Comparación)</h2>
-              <div class="legend">
-                <span class="legend-item"><i class="swatch swatch-base"></i>Base</span>
-                <span class="legend-item"><i class="swatch swatch-comp"></i>Comparación</span>
+              <div class="flow-toggles">
+                <label class="toggle-switch">
+                  <input type="checkbox" id="toggle-vars" />
+                  <span class="slider"></span>
+                  <span>Ver variables</span>
+                </label>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="toggle-v2" />
+                  <span class="slider"></span>
+                  <span>Simular v2</span>
+                </label>
               </div>
             </div>
-            <div id="imp-svg-chart" class="svg-chart-wrap"></div>
-          </div>
 
-          <div class="card">
-            <div class="card-head-row">
+            <!-- Lienzo con retícula de puntos y nodos conectados por SVG -->
+            <div class="flow-canvas" id="flow-canvas">
+              <div class="flow-diagram-inner" id="flow-diagram-inner">
+                <svg class="flow-wires" id="flow-wires" viewBox="0 0 1000 420" preserveAspectRatio="none" aria-hidden="true"></svg>
+
+                <!-- Columna 1: Entrada (IBC / Afiliado) -->
+                <div class="flow-col col-input">
+                  <div class="node node-input" id="node-input">
+                    <div class="node-head">
+                      <span class="node-eyebrow">Ingreso Base (IBC)</span>
+                      <span class="chip chip-neutral" id="node-in-badge">Activo</span>
+                    </div>
+                    <div class="node-big" id="node-in-salary">3,0 SMMLV</div>
+                    <div class="node-sub" id="node-in-cop">$ 4.270.500 COP</div>
+                    <div class="node-meta" id="node-in-meta">Rosa · 50 años · 620 sem.</div>
+                  </div>
+                </div>
+
+                <!-- Columna 2: Bifurcación Colpensiones vs ACCAI -->
+                <div class="flow-col col-split">
+                  <div class="node node-branch node-colp" id="node-colp">
+                    <div class="node-head">
+                      <span class="node-eyebrow">Colpensiones</span>
+                      <span class="art-badge">Art. 23</span>
+                    </div>
+                    <div class="node-big" id="node-colp-smmlv">2,30 SMMLV</div>
+                    <div class="node-sub" id="node-colp-cop">$ 0 COP / mes</div>
+                    <div class="node-meta">Componente de Prima Media</div>
+                  </div>
+
+                  <div class="node node-branch node-accai" id="node-accai">
+                    <div class="node-head">
+                      <span class="node-eyebrow">ACCAI</span>
+                      <span class="art-badge">Art. 19</span>
+                    </div>
+                    <div class="node-big" id="node-accai-smmlv">0,70 SMMLV</div>
+                    <div class="node-sub" id="node-accai-cop">$ 0 COP / mes</div>
+                    <div class="node-meta">Ahorro Individual Obligatorio</div>
+                  </div>
+                </div>
+
+                <!-- Columna 3: Destinos y beneficio -->
+                <div class="flow-col col-dest">
+                  <div class="node node-compact" id="node-pension">
+                    <div class="node-eyebrow">Pensión proyectada</div>
+                    <div class="node-mid" id="node-pension-val">$ 0 / mes</div>
+                    <div class="node-meta" id="node-pension-meta">Meta semanas</div>
+                  </div>
+
+                  <div class="node node-compact" id="node-breakdown">
+                    <div class="node-eyebrow">Distribución ACCAI</div>
+                    <div class="mini-kv-list" id="node-breakdown-list"></div>
+                  </div>
+                </div>
+
+                <!-- Columna 4: Riesgo jurídico y régimen -->
+                <div class="flow-col col-alert">
+                  <button class="node node-alert" id="node-alert-btn" type="button">
+                    <div class="node-flag">
+                      <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M5 3v18h2v-7h6l1 2h6V6h-6l-1-2H7V3z"/></svg>
+                      <span>Revisión normativa</span>
+                    </div>
+                    <div class="node-alert-title" id="node-regime-title">Régimen asignado</div>
+                    <div class="node-meta" id="node-alert-sub">0 disposiciones devueltas</div>
+                    <span class="risk-pill" id="node-risk-pill">Sentencia C-264</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Panel opcional de variables (cuando se activa "Ver variables") -->
+              <div class="vars-bar" id="vars-bar" hidden></div>
+            </div>
+
+            <!-- Barra inferior: Selector temporal interactivo (2025 · 2027 · 2028) -->
+            <div class="cutoff-bar">
+              <div class="cutoff-label">
+                <strong>Fecha de Corte /</strong>
+                <span>Vigencia de Reforma</span>
+              </div>
+              <div class="scrubber">
+                <div class="scrubber-track">
+                  <div class="scrubber-fill" id="scrubber-fill" style="width: 50%"></div>
+                </div>
+                <div class="scrubber-stops">
+                  <button class="stop-btn" data-cutoff="2025-07-01" data-pct="0">
+                    <span class="stop-dot"></span>
+                    <strong>2025</strong>
+                    <small>1 Jul 2025 · Vigencia original</small>
+                  </button>
+                  <button class="stop-btn active" data-cutoff="2027-04-01" data-pct="50">
+                    <span class="stop-dot"></span>
+                    <strong>2027</strong>
+                    <small>1 Abr 2027 · Reforma vigente</small>
+                  </button>
+                  <button class="stop-btn" data-cutoff="2028-04-01" data-pct="100">
+                    <span class="stop-dot"></span>
+                    <strong>2028</strong>
+                    <small>1 Abr 2028 · Simulación v2</small>
+                  </button>
+                </div>
+              </div>
+              <div class="hash-chip" id="flow-hash-chip" title="Huella determinista SHA-256">SHA-256 —</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ VISTA 2: COHORTE (Impacto normativo) ============ -->
+        <section class="view" id="view-cohorte" role="tabpanel" aria-labelledby="nav-cohorte" hidden>
+          <div class="panel-page">
+            <div class="page-head">
               <div>
-                <h2 class="card-title">Afiliados afectados</h2>
-                <p class="card-sub-inline" id="imp-table-count">—</p>
+                <h1>Impacto en cohorte sintética</h1>
+                <p>Compara dos escenarios normativos sobre 250 afiliados.</p>
               </div>
-              <div class="table-filters">
-                <input type="search" id="imp-search" class="input-search" placeholder="Buscar ID o régimen…" />
-                <select id="imp-filter" class="select-sm">
-                  <option value="changed">Solo afectados</option>
-                  <option value="regime">Cambio de régimen</option>
-                  <option value="all">Todos</option>
+              <button class="btn btn-primary btn-sm" id="btn-run-sim" type="button">Recalcular impacto</button>
+            </div>
+
+            <div class="surface-card controls-row">
+              <label class="field">
+                <span>Escenario base</span>
+                <select id="imp-base">
+                  <option value="v1" selected>v1.0 · Vigente (2,3 SMMLV)</option>
+                  <option value="v2">v2.0 · Simulación (3,0 SMMLV)</option>
                 </select>
-              </div>
-            </div>
-
-            <div class="table-wrap">
-              <table class="clean-table">
-                <thead>
-                  <tr>
-                    <th>ID</th>
-                    <th>Edad / Sexo</th>
-                    <th>Salario</th>
-                    <th>Base</th>
-                    <th>Comparación</th>
-                    <th class="num">Delta mes</th>
-                  </tr>
-                </thead>
-                <tbody id="imp-tbody"></tbody>
-              </table>
-            </div>
-            <div class="table-footer" id="imp-table-footer" hidden>
-              <button class="btn btn-ghost btn-sm" id="btn-show-all-diffs" type="button">Ver todas las filas</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ============ VISTA 4: CATÁLOGO (Reglas + 9 Devueltas) ============ -->
-      <section class="view" id="view-catalogo" role="tabpanel" aria-labelledby="nav-catalogo" hidden>
-        <div class="view-container">
-          <div class="view-header">
-            <div>
-              <h1 class="page-title">Catálogo normativo</h1>
-              <p class="page-sub">37 reglas ejecutables y 9 disposiciones devueltas por la Corte.</p>
-            </div>
-            <span class="pill pill-terra" id="cat-devueltas-count">9 devueltas</span>
-          </div>
-
-          <!-- 9 Disposiciones devueltas -->
-          <div class="block">
-            <h2 class="section-heading">9 disposiciones devueltas (Sentencia C-264 de 2026)</h2>
-            <div class="dispositions-grid" id="cat-dispositions-grid"></div>
-          </div>
-
-          <!-- Repositorio de reglas -->
-          <div class="card">
-            <div class="card-head-row">
-              <div>
-                <h2 class="card-title">Reglas ejecutables</h2>
-                <p class="card-sub-inline" id="cat-rules-count">—</p>
-              </div>
-              <div class="table-filters">
-                <input type="search" id="cat-search" class="input-search" placeholder="Buscar regla o artículo…" />
-                <select id="cat-pillar" class="select-sm">
-                  <option value="">Todos los pilares</option>
+              </label>
+              <label class="field">
+                <span>Comparación</span>
+                <select id="imp-compare">
+                  <option value="v2" selected>v2.0 · Simulación (3,0 SMMLV)</option>
+                  <option value="v1">v1.0 · Vigente (2,3 SMMLV)</option>
                 </select>
-                <select id="cat-status" class="select-sm">
+              </label>
+              <div class="field grow">
+                <div class="field-head">
+                  <span>Override umbral</span>
+                  <strong id="imp-umbral-val">2,3 SMMLV</strong>
+                </div>
+                <input type="range" id="imp-umbral" min="1.0" max="5.0" step="0.1" value="2.3" />
+              </div>
+              <label class="check-inline">
+                <input type="checkbox" id="imp-use-override" />
+                <span>Aplicar override</span>
+              </label>
+            </div>
+
+            <div class="kpi-row" id="imp-kpis"></div>
+
+            <div class="surface-card">
+              <div class="card-head">
+                <h2>Distribución por régimen (Base vs Comparación)</h2>
+                <div class="legend">
+                  <span><i class="sw sw-base"></i>Base</span>
+                  <span><i class="sw sw-comp"></i>Comparación</span>
+                </div>
+              </div>
+              <div id="imp-svg-chart"></div>
+            </div>
+
+            <div class="surface-card">
+              <div class="card-head">
+                <div>
+                  <h2>Afiliados afectados</h2>
+                  <small class="muted" id="imp-table-count">—</small>
+                </div>
+                <div class="inline-filters">
+                  <input type="search" id="imp-search" class="input-sm" placeholder="Buscar ID o régimen…" />
+                  <select id="imp-filter" class="input-sm">
+                    <option value="changed">Solo afectados</option>
+                    <option value="regime">Cambio de régimen</option>
+                    <option value="all">Todos</option>
+                  </select>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="grid-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Edad / Sexo</th>
+                      <th>Salario</th>
+                      <th>Base</th>
+                      <th>Comparación</th>
+                      <th class="num">Delta mes</th>
+                    </tr>
+                  </thead>
+                  <tbody id="imp-tbody"></tbody>
+                </table>
+              </div>
+              <div class="table-more" id="imp-table-footer" hidden>
+                <button class="btn btn-outline btn-sm" id="btn-show-all-diffs" type="button">Ver todas</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ VISTA 3: REGLAS (37 reglas ejecutables) ============ -->
+        <section class="view" id="view-reglas" role="tabpanel" aria-labelledby="nav-reglas" hidden>
+          <div class="panel-page">
+            <div class="page-head">
+              <div>
+                <h1>Catálogo de reglas ejecutables</h1>
+                <p id="cat-rules-count">37 reglas derivadas de P18 v0.2</p>
+              </div>
+              <div class="inline-filters">
+                <input type="search" id="cat-search" class="input-sm" placeholder="Buscar regla o artículo…" />
+                <select id="cat-pillar" class="input-sm"><option value="">Todos los pilares</option></select>
+                <select id="cat-status" class="input-sm">
                   <option value="">Todos los estados</option>
                   <option value="vigente">Vigente</option>
                   <option value="devuelta">Devuelta</option>
@@ -438,41 +344,55 @@
                 </select>
               </div>
             </div>
-            <div class="table-wrap">
-              <table class="clean-table">
-                <thead>
-                  <tr>
-                    <th>ID</th>
-                    <th>Regla</th>
-                    <th>Pilar</th>
-                    <th>Artículo</th>
-                    <th>Estado</th>
-                  </tr>
-                </thead>
-                <tbody id="cat-rules-tbody"></tbody>
-              </table>
+            <div class="surface-card no-pad">
+              <div class="table-wrap">
+                <table class="grid-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Regla</th>
+                      <th>Pilar</th>
+                      <th>Artículo</th>
+                      <th>Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cat-rules-tbody"></tbody>
+                </table>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- ============ VISTA 5: AUDITORÍA (Versiones y firmas) ============ -->
-      <section class="view" id="view-auditoria" role="tabpanel" aria-labelledby="nav-auditoria" hidden>
-        <div class="view-container">
-          <div class="view-header">
-            <div>
-              <h1 class="page-title">Versiones y auditoría</h1>
-              <p class="page-sub">Control maker-checker con huellas SHA-256 encadenadas.</p>
+        <!-- ============ VISTA 4: RIESGO (9 disposiciones devueltas) ============ -->
+        <section class="view" id="view-riesgo" role="tabpanel" aria-labelledby="nav-riesgo" hidden>
+          <div class="panel-page">
+            <div class="page-head">
+              <div>
+                <h1>9 disposiciones devueltas</h1>
+                <p>Sentencia C-264 de 2026 · Monitoreo de riesgo jurídico y regulatorio.</p>
+              </div>
+              <span class="chip chip-coral" id="risk-count-badge">9 devueltas</span>
             </div>
+            <div class="risk-grid" id="risk-grid"></div>
           </div>
+        </section>
 
-          <div class="card actor-bar">
-            <div class="actor-fields">
-              <label class="field compact">
+        <!-- ============ VISTA 5: APROBACIONES (Maker-Checker + Auditoría) ============ -->
+        <section class="view" id="view-aprobaciones" role="tabpanel" aria-labelledby="nav-aprobaciones" hidden>
+          <div class="panel-page">
+            <div class="page-head">
+              <div>
+                <h1>Aprobaciones y auditoría</h1>
+                <p>Control maker-checker con firmas SHA-256 encadenadas.</p>
+              </div>
+            </div>
+
+            <div class="surface-card actor-row">
+              <label class="field">
                 <span>Actor activo</span>
                 <input type="text" id="aud-actor" value="maria.rodriguez" />
               </label>
-              <label class="field compact">
+              <label class="field">
                 <span>Rol</span>
                 <select id="aud-role">
                   <option value="juridica" selected>Jurídica (Aprobadora)</option>
@@ -481,36 +401,126 @@
                   <option value="maker">Analista (Maker)</option>
                 </select>
               </label>
-              <label class="field compact grow">
-                <span>Nota</span>
+              <label class="field grow">
+                <span>Nota de auditoría</span>
                 <input type="text" id="aud-notes" placeholder="Motivo de envío, aprobación o rechazo…" />
               </label>
             </div>
-            <div class="toast-inline" id="aud-feedback" hidden></div>
-          </div>
+            <div class="inline-alert" id="aud-feedback" hidden></div>
 
-          <div class="versions-grid" id="aud-versions-grid"></div>
+            <div class="versions-grid" id="aud-versions-grid"></div>
 
-          <div class="card">
-            <div class="card-head-row">
-              <h2 class="card-title">Bitácora cronológica</h2>
-              <span class="card-sub-inline" id="aud-count">—</span>
+            <div class="surface-card">
+              <div class="card-head">
+                <h2>Bitácora cronológica</h2>
+                <small class="muted" id="aud-count">—</small>
+              </div>
+              <div class="timeline" id="aud-timeline"></div>
             </div>
-            <div class="audit-timeline" id="aud-timeline"></div>
           </div>
-        </div>
-      </section>
-    </main>
+        </section>
+      </main>
+    </div>
   </div>
 
-  <!-- Modal de detalle de diff -->
+  <!-- Drawer lateral derecho: Parámetros de simulación ("+ Nueva simulación") -->
+  <div class="drawer-backdrop" id="sim-drawer" hidden>
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="sim-drawer-title">
+      <div class="drawer-head">
+        <h3 id="sim-drawer-title">Parámetros del afiliado</h3>
+        <button class="btn-close" id="btn-close-sim" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <form class="drawer-body" id="sim-form">
+        <label class="field">
+          <span>Caso dorado</span>
+          <select id="sim-preset"></select>
+        </label>
+        <div class="form-2">
+          <label class="field">
+            <span>Nombre / etiqueta</span>
+            <input type="text" id="sim-name" value="Rosa" />
+          </label>
+          <label class="field">
+            <span>Versión de reglas</span>
+            <select id="sim-version">
+              <option value="v1">v1.0 · Vigente</option>
+              <option value="v2">v2.0 · Simulación</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-3">
+          <label class="field">
+            <span>Edad</span>
+            <input type="number" id="sim-age" min="18" max="100" value="50" />
+          </label>
+          <label class="field">
+            <span>Sexo</span>
+            <select id="sim-sex">
+              <option value="F" selected>Mujer</option>
+              <option value="M">Hombre</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Hijos</span>
+            <input type="number" id="sim-children" min="0" max="10" value="0" />
+          </label>
+        </div>
+        <div class="form-2">
+          <label class="field">
+            <span>Semanas cotizadas</span>
+            <input type="number" id="sim-weeks" min="0" max="3000" value="620" />
+          </label>
+          <label class="field">
+            <span>Salario (SMMLV)</span>
+            <input type="number" id="sim-salary" min="0" max="50" step="0.1" value="3.0" />
+          </label>
+        </div>
+        <div class="form-2">
+          <label class="field">
+            <span>Fecha de corte</span>
+            <select id="sim-cutoff">
+              <option value="2025-07-01">2025-07-01</option>
+              <option value="2027-04-01" selected>2027-04-01</option>
+              <option value="2028-04-01">2028-04-01</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Año cálculo</span>
+            <input type="number" id="sim-year" min="2025" max="2040" value="2027" />
+          </label>
+        </div>
+        <div class="checks-col">
+          <label class="check-inline"><input type="checkbox" id="sim-poverty" /><span>Vulnerabilidad / pobreza</span></label>
+          <label class="check-inline"><input type="checkbox" id="sim-bond" /><span>Tiene bono pensional</span></label>
+          <label class="check-inline"><input type="checkbox" id="sim-ethnic" /><span>Comunidad étnica o rural</span></label>
+        </div>
+        <div class="drawer-foot">
+          <button class="btn btn-outline" type="button" id="btn-sim-reset">Restablecer</button>
+          <button class="btn btn-primary" type="submit">Aplicar al flujo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Drawer lateral derecho: Traza auditable & alertas jurídicas -->
+  <div class="drawer-backdrop" id="trace-drawer" hidden>
+    <div class="drawer-panel wide" role="dialog" aria-modal="true" aria-labelledby="trace-drawer-title">
+      <div class="drawer-head">
+        <h3 id="trace-drawer-title">Traza auditable y alertas jurídicas</h3>
+        <button class="btn-close" id="btn-close-trace" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <div class="drawer-body" id="trace-drawer-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal detalle de impacto -->
   <div class="modal-backdrop" id="diff-modal" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="diff-modal-title">
-      <div class="modal-head">
+      <div class="drawer-head">
         <h3 id="diff-modal-title">Detalle de cambio</h3>
-        <button class="btn-icon" id="diff-modal-close" type="button" aria-label="Cerrar">×</button>
+        <button class="btn-close" id="diff-modal-close" type="button" aria-label="Cerrar">×</button>
       </div>
-      <div class="modal-body" id="diff-modal-body"></div>
+      <div class="drawer-body" id="diff-modal-body"></div>
     </div>
   </div>
 
