@@ -1,0 +1,1561 @@
+{
+  "metadata": {
+    "ruleset_version": "v2.0-simulacion",
+    "title": "Simulación Normativa v2 - Umbral 3,0 SMMLV, Corte 2028-04-01 y Art. 36 activo",
+    "description": "Escenario de simulación para comparar impacto frente a v1.0-vigente: (1) eleva el umbral de prima media de 2,3 a 3,0 SMMLV; (2) simula aplazamiento de la fecha de corte al 2028-04-01 (escenario negado en Auto 1532 de 2026 y tabla de Rosa en P18 v0.2); (3) activa en simulación el artículo 36 (reducción de 50 semanas por hijo, hasta 3 hijos, lectura A con piso 850).",
+    "effective_date": "2028-04-01",
+    "known_since": "2026-12-22",
+    "legal_basis": [
+      "Ley 2381 de 2024 (texto consultado en Función Pública)",
+      "Ley 100 de 1993 (remisión para régimen de transición)",
+      "Sentencia C-264 de 2026 (inicio 2027-04-01)",
+      "Auto 1532 de 2026 (negó aplazamiento)",
+      "Decreto 514 de 2025 (reglamentación; fechas por revisar)"
+    ],
+    "source_document": "docs/P18_SPEC.md (GFT-AVAL-REQ-20261222-18 v0.2)",
+    "status": "borrador",
+    "simulation": true,
+    "requires_legal_review": true,
+    "disclaimer": "Derivado de P18 v0.2 (requiere revisión jurídica). Información general, no es asesoría pensional.",
+    "base_version": "v1.0-vigente",
+    "diff_summary": [
+      {
+        "parameter_or_rule": "parameters.umbral_smmlv",
+        "from_value": 2.3,
+        "to_value": 3.0,
+        "reason": "Simulación de impacto: incremento del umbral de prima media de 2,3 a 3,0 SMMLV (reduce excedente hacia ACCAI)."
+      },
+      {
+        "parameter_or_rule": "parameters.fecha_corte_reforma",
+        "from_value": "2027-04-01",
+        "to_value": "2028-04-01",
+        "reason": "Simulación de escenario analizado en P18 v0.2 Sección 5 (caso Rosa: 711 vs 763 semanas)."
+      },
+      {
+        "parameter_or_rule": "rules[R-036-D].status",
+        "from_value": "devuelta",
+        "to_value": "vigente",
+        "reason": "Simulación HU-09 / CP-09: efecto si la Corte deja en firme el artículo 36 bajo lectura A (50 semanas menos por hijo, piso 850)."
+      }
+    ]
+  },
+  "parameters": {
+    "fecha_corte_reforma": "2028-04-01",
+    "fecha_corte_original_ley": "2025-07-01",
+    "fecha_cierre_traslado": "2026-07-16",
+    "umbral_smmlv": 3.0,
+    "tope_cotizacion_smmlv": 25.0,
+    "tasa_cotizacion_total": 0.16,
+    "tasa_cotizacion_empleador_share": 0.75,
+    "tasa_cotizacion_trabajador_share": 0.25,
+    "umbral_aporte_solidario_smmlv": 4.0,
+    "umbral_aporte_solidario_superior_smmlv": 19.0,
+    "tasa_aporte_solidario_min": 0.015,
+    "tasa_aporte_solidario_max": 0.03,
+    "dist_sobre_umbral_cuenta_individual": 0.132,
+    "dist_sobre_umbral_fondo_ahorro": 0.01,
+    "dist_sobre_umbral_admin_max": 0.008,
+    "dist_sobre_umbral_seguros_max": 0.01,
+    "transicion_semanas_mujer": 750,
+    "transicion_semanas_hombre": 900,
+    "traslado_ventana_anos_antes_pension": 10,
+    "vejez_edad_hombre": 62,
+    "vejez_edad_mujer": 57,
+    "vejez_semanas_hombre": 1300,
+    "vejez_semanas_mujer_por_anio": {
+      "2025": 1275,
+      "2026": 1250,
+      "2027": 1225,
+      "2028": 1200,
+      "2029": 1175,
+      "2030": 1150,
+      "2031": 1125,
+      "2032": 1100,
+      "2033": 1075,
+      "2034": 1050,
+      "2035": 1025,
+      "2036": 1000
+    },
+    "reduccion_semanas_por_hijo": 50,
+    "max_hijos_reduccion": 3,
+    "piso_semanas_reduccion_hijos": 850,
+    "semicontributivo_edad_hombre": 65,
+    "semicontributivo_edad_mujer": 60,
+    "semicontributivo_semanas_min": 300,
+    "semicontributivo_semanas_max_excl": 1000,
+    "solidario_edad_hombre": 65,
+    "solidario_edad_mujer": 60,
+    "impuesto_pension_uvt_umbral": 1000,
+    "smmlv_cop_referencia": 1423500,
+    "smmlv_cop_referencia_note": "Valor ilustrativo de referencia para simulación en COP; NO corresponde a decreto oficial de 2027 [VALIDAR PARAMETRO OFICIAL].",
+    "uvt_cop_referencia": 49799,
+    "uvt_cop_referencia_note": "Valor ilustrativo de referencia en COP para bandera de Art. 84 [VALIDAR PARAMETRO OFICIAL]."
+  },
+  "rules": [
+    {
+      "id": "R-003",
+      "title": "Estructura general de cuatro pilares del sistema pensional",
+      "pillar": "general",
+      "law_article": "Ley 2381 de 2024, artículo 3",
+      "status": "vigente",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-094"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [],
+        "description": "Aplica de forma general a todos los afiliados evaluados bajo la Ley 2381 de 2024."
+      },
+      "formula": {
+        "type": "metadata",
+        "expression": "pilares = ['solidario', 'semicontributivo', 'contributivo_prima_media_y_ahorro_individual', 'ahorro_voluntario']",
+        "output_field": "pilares_sistema",
+        "output_value": [
+          "solidario",
+          "semicontributivo",
+          "contributivo",
+          "ahorro_voluntario"
+        ]
+      },
+      "parameters": {},
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Pilares solidario, semicontributivo, contributivo (prima media y ahorro individual) y ahorro voluntario (Art. 3).",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "P18 v0.2 (requiere revisión jurídica). Regla marco de clasificación."
+    },
+    {
+      "id": "R-094",
+      "title": "Fecha vigente de entrada en vigor de la reforma pensional",
+      "pillar": "vigencia",
+      "law_article": "Ley 2381 de 2024, artículo 94 (ajustado por Sentencia C-264 de 2026)",
+      "status": "vigente",
+      "effective_date": "2028-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [],
+        "description": "Define la fecha de corte vigente de la reforma según Sentencia C-264 de 2026 y Auto 1532 de 2026."
+      },
+      "formula": {
+        "type": "date_rule",
+        "expression": "fecha_corte_reforma = param('fecha_corte_reforma')",
+        "output_field": "fecha_corte_reforma",
+        "output_value": "2028-04-01"
+      },
+      "parameters": {
+        "fecha_corte_reforma": "2028-04-01"
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): La mayor parte de la Ley 2381 quedó en firme con inicio el 1 de abril de 2027 por Sentencia C-264 de 2026. No hubo aplazamiento (Auto 1532 de 2026).",
+      "source_ref": "docs/P18_SPEC.md#estado-de-la-norma-al-22-de-diciembre-de-2026",
+      "requires_legal_review": true,
+      "review_notes": "SIMULACIÓN: fecha de corte movida a 2028-04-01 (escenario hipotético, NO vigente)."
+    },
+    {
+      "id": "R-094-ORIG",
+      "title": "Fecha original publicada en el artículo 94 (referencia histórica)",
+      "pillar": "vigencia",
+      "law_article": "Ley 2381 de 2024, artículo 94 (texto original publicado)",
+      "status": "en_revision_corte",
+      "effective_date": "2025-07-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "historical": true,
+      "depends_on": [],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [],
+        "description": "Conservada únicamente para comparación de escenarios y reconstrucción histórica (caso Rosa y HU-05)."
+      },
+      "formula": {
+        "type": "date_rule",
+        "expression": "fecha_corte_original = '2025-07-01'",
+        "output_field": "fecha_corte_original",
+        "output_value": "2025-07-01"
+      },
+      "parameters": {
+        "fecha_corte_original_ley": "2025-07-01"
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): El artículo 94 publicado aún dice 1 de julio de 2025; la fecha vigente viene de la Corte.",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "No aplicar como vigente; solo para simulación comparativa e historial [VALIDAR JURÍDICA]."
+    },
+    {
+      "id": "R-094-DEC514",
+      "title": "Reglamentación del sistema (Decreto 514 de 2025)",
+      "pillar": "vigencia",
+      "law_article": "Decreto 514 de 2025",
+      "status": "borrador",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-094"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [],
+        "description": "Regla de referencia para revisar fechas reglamentarias anteriores a la Sentencia C-264 de 2026."
+      },
+      "formula": {
+        "type": "flag_review",
+        "expression": "requiere_revision_fechas_decreto = true",
+        "output_field": "alerta_decreto_514",
+        "output_value": true
+      },
+      "parameters": {},
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): El Decreto 514 de 2025 desarrolla el sistema. Sus fechas se escribieron antes de la sentencia y deben revisarse [VALIDAR JURÍDICA].",
+      "source_ref": "docs/P18_SPEC.md#estado-de-la-norma-al-22-de-diciembre-de-2026",
+      "requires_legal_review": true,
+      "review_notes": "Revisar armonización de fechas del Decreto 514 de 2025 frente al 1 de abril de 2027 [VALIDAR JURÍDICA]."
+    },
+    {
+      "id": "R-075",
+      "title": "Régimen de transición (Ley 100 completa)",
+      "pillar": "transicion",
+      "law_article": "Ley 2381 de 2024, artículo 75",
+      "status": "vigente",
+      "effective_date": "2028-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-094",
+        "R-075-M",
+        "R-075-H"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "any": [
+          {
+            "field": "weeks_at_cutoff_mujer",
+            "op": ">=",
+            "value": 750
+          },
+          {
+            "field": "weeks_at_cutoff_hombre",
+            "op": ">=",
+            "value": 900
+          }
+        ],
+        "description": "Sigue por completo en la Ley 100 quien tenga 750 semanas (mujer) o 900 semanas (hombre) al iniciar el sistema."
+      },
+      "formula": {
+        "type": "classification",
+        "expression": "regimen_transicion si (sexo == 'F' and semanas_corte >= transicion_semanas_mujer) or (sexo == 'M' and semanas_corte >= transicion_semanas_hombre)",
+        "output_field": "regime",
+        "output_value": "regimen_transicion"
+      },
+      "parameters": {
+        "transicion_semanas_mujer": 750,
+        "transicion_semanas_hombre": 900
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Sigue por completo en la Ley 100 quien tenga 750 semanas (mujer) o 900 (hombre) al iniciar el sistema (Art. 75).",
+      "source_ref": "docs/P18_SPEC.md#como-se-ve-una-regla",
+      "requires_legal_review": true,
+      "review_notes": "P18 v0.2 Sección 5 muestra ejemplo declarativo R-075. Fecha de corte parametrizada vía R-094."
+    },
+    {
+      "id": "R-075-M",
+      "title": "Umbral de transición para mujeres (750 semanas)",
+      "pillar": "transicion",
+      "law_article": "Ley 2381 de 2024, artículo 75",
+      "status": "vigente",
+      "effective_date": "2028-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-094"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "sex",
+            "op": "==",
+            "value": "F"
+          },
+          {
+            "field": "weeks_at_cutoff",
+            "op": ">=",
+            "value": 750
+          }
+        ],
+        "description": "Mujer con 750 semanas o más en la fecha de corte de la reforma."
+      },
+      "formula": {
+        "type": "threshold",
+        "expression": "sex == 'F' and weeks_at_cutoff >= param('transicion_semanas_mujer')",
+        "output_field": "in_transition",
+        "output_value": true
+      },
+      "parameters": {
+        "transicion_semanas_mujer": 750
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Mujer con 750 o más semanas a la fecha de corte sigue en Ley 100 (Art. 75).",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "Casos de borde en P18: 749 (no transición) vs 750 (sí transición)."
+    },
+    {
+      "id": "R-075-H",
+      "title": "Umbral de transición para hombres (900 semanas)",
+      "pillar": "transicion",
+      "law_article": "Ley 2381 de 2024, artículo 75",
+      "status": "vigente",
+      "effective_date": "2028-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-094"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "sex",
+            "op": "==",
+            "value": "M"
+          },
+          {
+            "field": "weeks_at_cutoff",
+            "op": ">=",
+            "value": 900
+          }
+        ],
+        "description": "Hombre con 900 semanas o más en la fecha de corte de la reforma."
+      },
+      "formula": {
+        "type": "threshold",
+        "expression": "sex == 'M' and weeks_at_cutoff >= param('transicion_semanas_hombre')",
+        "output_field": "in_transition",
+        "output_value": true
+      },
+      "parameters": {
+        "transicion_semanas_hombre": 900
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Hombre con 900 o más semanas a la fecha de corte sigue en Ley 100 (Art. 75).",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "Casos de borde en P18: 899 (no transición) vs 900 (sí transición)."
+    },
+    {
+      "id": "R-076",
+      "title": "Oportunidad especial de traslado (regla histórica, cerrada 2026-07-16)",
+      "pillar": "traslado",
+      "law_article": "Ley 2381 de 2024, artículo 76",
+      "status": "vigente",
+      "effective_date": "2024-07-16",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "historical": true,
+      "closed_date": "2026-07-16",
+      "depends_on": [],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "transfer_request_date",
+            "op": "<=",
+            "value": "2026-07-16"
+          },
+          {
+            "field": "double_advisory_completed",
+            "op": "==",
+            "value": true
+          }
+        ],
+        "description": "Solicitudes radicadas hasta el 16 de julio de 2026, con 750 semanas (mujer) o 900 (hombre), a menos de 10 años de edad de pensión y doble asesoría."
+      },
+      "formula": {
+        "type": "eligibility",
+        "expression": "transfer_request_date <= param('fecha_cierre_traslado') and double_advisory_completed and ((sex == 'F' and weeks_at_cutoff >= 750 and age > 47) or (sex == 'M' and weeks_at_cutoff >= 900 and age > 52))",
+        "output_field": "eligible_historical_transfer",
+        "output_value": true
+      },
+      "parameters": {
+        "fecha_cierre_traslado": "2026-07-16",
+        "traslado_ventana_anos_antes_pension": 10,
+        "transicion_semanas_mujer": 750,
+        "transicion_semanas_hombre": 900
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Cerrada el 16 de julio de 2026. Permitía cambiar de régimen con 750 semanas (mujer) o 900 (hombre), a menos de diez años de la edad de pensión y con doble asesoría (Art. 76; Porvenir [17]).",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "Falta confirmar qué ocurre con solicitudes radicadas a tiempo y aún no aprobadas [VALIDAR JURÍDICA]."
+    },
+    {
+      "id": "R-076-POST",
+      "title": "Rechazo de oportunidad especial de traslado después del cierre",
+      "pillar": "traslado",
+      "law_article": "Ley 2381 de 2024, artículo 76",
+      "status": "vigente",
+      "effective_date": "2026-07-17",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "historical": false,
+      "depends_on": [
+        "R-076"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "transfer_request_date",
+            "op": ">",
+            "value": "2026-07-16"
+          }
+        ],
+        "description": "Toda solicitud de oportunidad especial de traslado radicada después del 16 de julio de 2026."
+      },
+      "formula": {
+        "type": "eligibility",
+        "expression": "transfer_request_date > param('fecha_cierre_traslado') -> 'ventana_cerrada'",
+        "output_field": "transfer_window_status",
+        "output_value": "cerrada"
+      },
+      "parameters": {
+        "fecha_cierre_traslado": "2026-07-16"
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): La oportunidad especial de traslado cerró el 16 de julio de 2026 (CP-26).",
+      "source_ref": "docs/P18_SPEC.md#casos-de-prueba",
+      "requires_legal_review": true,
+      "review_notes": "CP-26: solicitud del 17 de julio de 2026 indica que la oportunidad cerró."
+    },
+    {
+      "id": "R-017",
+      "title": "Pilar solidario - Renta básica por pobreza o vulnerabilidad",
+      "pillar": "pilar_solidario",
+      "law_article": "Ley 2381 de 2024, artículo 17",
+      "status": "vigente",
+      "effective_date": "2028-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-094",
+        "R-017-EDAD"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "in_poverty_or_vulnerability",
+            "op": "==",
+            "value": true
+          },
+          {
+            "field": "weeks_total",
+            "op": "<",
+            "value": 300
+          }
+        ],
+        "description": "Personas mayores en condición de pobreza o vulnerabilidad con requisitos de edad y residencia, sin semanas suficientes para semicontributivo."
+      },
+      "formula": {
+        "type": "classification",
+        "expression": "pilar_solidario si pobreza_o_vulnerabilidad y semanas < 300 y edad >= (60 si F else 65)",
+        "output_field": "regime",
+        "output_value": "pilar_solidario"
+      },
+      "parameters": {
+        "solidario_edad_mujer": 60,
+        "solidario_edad_hombre": 65,
+        "semicontributivo_semanas_min": 300
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Renta básica para personas mayores en pobreza o vulnerabilidad, con requisitos de edad y residencia (Art. 17).",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "Validar con jurídica requisitos exactos de residencia y focalización Sisbén en reglamentación."
+    },
+    {
+      "id": "R-017-EDAD",
+      "title": "Edad de referencia del pilar solidario",
+      "pillar": "pilar_solidario",
+      "law_article": "Ley 2381 de 2024, artículo 17",
+      "status": "vigente",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-094"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "any": [
+          {
+            "field": "age_mujer",
+            "op": ">=",
+            "value": 60
+          },
+          {
+            "field": "age_hombre",
+            "op": ">=",
+            "value": 65
+          }
+        ],
+        "description": "Edad mínima de referencia para acceso al pilar solidario (60 mujeres, 65 hombres)."
+      },
+      "formula": {
+        "type": "threshold",
+        "expression": "(sex == 'F' and age >= param('solidario_edad_mujer')) or (sex == 'M' and age >= param('solidario_edad_hombre'))",
+        "output_field": "meets_solidario_age",
+        "output_value": true
+      },
+      "parameters": {
+        "solidario_edad_mujer": 60,
+        "solidario_edad_hombre": 65
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Requisitos de edad para personas mayores en pilar solidario (Art. 17); verificar excepciones de discapacidad/etnias [VALIDAR JURÍDICA].",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "Confirmar en texto definitivo si existen edades diferenciadas adicionales."
+    },
+    {
+      "id": "R-018",
+      "title": "Pilar semicontributivo (300 a 999 semanas)",
+      "pillar": "pilar_semicontributivo",
+      "law_article": "Ley 2381 de 2024, artículo 18",
+      "status": "vigente",
+      "effective_date": "2028-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-094",
+        "R-018-M",
+        "R-018-H"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "weeks_total",
+            "op": ">=",
+            "value": 300
+          },
+          {
+            "field": "weeks_total",
+            "op": "<",
+            "value": 1000
+          }
+        ],
+        "description": "Afiliados con 300 o más semanas y menos de 1.000 que cumplen edad de semicontributivo (65H / 60M)."
+      },
+      "formula": {
+        "type": "classification",
+        "expression": "pilar_semicontributivo si (300 <= semanas < 1000) y edad >= (60 si F else 65)",
+        "output_field": "regime",
+        "output_value": "pilar_semicontributivo"
+      },
+      "parameters": {
+        "semicontributivo_semanas_min": 300,
+        "semicontributivo_semanas_max_excl": 1000
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Desde 65 años los hombres y 60 las mujeres, con 300 o más semanas y menos de 1.000. El rango masculino cambia en 2036 (Art. 18).",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "Verificar cambio del rango de semanas para hombres a partir de 2036 [VALIDAR JURÍDICA]."
+    },
+    {
+      "id": "R-018-M",
+      "title": "Edad semicontributivo para mujeres (60 años)",
+      "pillar": "pilar_semicontributivo",
+      "law_article": "Ley 2381 de 2024, artículo 18",
+      "status": "vigente",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-094"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "sex",
+            "op": "==",
+            "value": "F"
+          },
+          {
+            "field": "age",
+            "op": ">=",
+            "value": 60
+          },
+          {
+            "field": "weeks_total",
+            "op": "between",
+            "value": [
+              300,
+              999
+            ]
+          }
+        ],
+        "description": "Mujer de 60 años o más con entre 300 y 999 semanas cotizadas."
+      },
+      "formula": {
+        "type": "eligibility",
+        "expression": "sex == 'F' and age >= 60 and 300 <= weeks_total < 1000",
+        "output_field": "eligible_semicontributivo",
+        "output_value": true
+      },
+      "parameters": {
+        "semicontributivo_edad_mujer": 60
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Mujeres desde 60 años con 300 a menos de 1.000 semanas (Art. 18).",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "Derivado de P18 v0.2 (requiere revisión jurídica)."
+    },
+    {
+      "id": "R-018-H",
+      "title": "Edad semicontributivo para hombres (65 años)",
+      "pillar": "pilar_semicontributivo",
+      "law_article": "Ley 2381 de 2024, artículo 18",
+      "status": "vigente",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-094"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "sex",
+            "op": "==",
+            "value": "M"
+          },
+          {
+            "field": "age",
+            "op": ">=",
+            "value": 65
+          },
+          {
+            "field": "weeks_total",
+            "op": "between",
+            "value": [
+              300,
+              999
+            ]
+          }
+        ],
+        "description": "Hombre de 65 años o más con entre 300 y 999 semanas cotizadas."
+      },
+      "formula": {
+        "type": "eligibility",
+        "expression": "sex == 'M' and age >= 65 and 300 <= weeks_total < 1000",
+        "output_field": "eligible_semicontributivo",
+        "output_value": true
+      },
+      "parameters": {
+        "semicontributivo_edad_hombre": 65
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Hombres desde 65 años con 300 a menos de 1.000 semanas; el rango masculino cambia en 2036 (Art. 18).",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "Confirmar modificación de rango en 2036 [VALIDAR JURÍDICA]."
+    },
+    {
+      "id": "R-019",
+      "title": "Umbral de cotización de 2,3 SMMLV en el pilar contributivo",
+      "pillar": "pilar_contributivo",
+      "law_article": "Ley 2381 de 2024, artículo 19",
+      "status": "vigente",
+      "effective_date": "2028-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-094",
+        "R-019-TOPE"
+      ],
+      "disposition_ref": "DISP-03",
+      "conditions": {
+        "all": [
+          {
+            "field": "salary_smmlv",
+            "op": ">",
+            "value": 3.0
+          }
+        ],
+        "description": "Hasta 2,3 SMMLV el ingreso va a prima media (Colpensiones). El excedente, hasta 25 SMMLV, va a ahorro individual (ACCAI)."
+      },
+      "formula": {
+        "type": "split",
+        "expression": "ibc_efectivo = min(salary_smmlv, tope); prima_media_smmlv = min(ibc_efectivo, umbral); ahorro_individual_smmlv = max(0, ibc_efectivo - umbral)",
+        "output_field": "cotizacion_split_smmlv",
+        "output_value": null
+      },
+      "parameters": {
+        "umbral_smmlv": 3.0,
+        "tope_cotizacion_smmlv": 25.0
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Hasta 2,3 salarios mínimos el ingreso va a prima media. Lo que exceda, hasta 25, va a ahorro individual (Art. 19).",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "SIMULACIÓN: umbral elevado de 2,3 a 3,0 SMMLV para medir impacto en distribución de cotizaciones."
+    },
+    {
+      "id": "R-019-EXACTO",
+      "title": "Ingreso base hasta 2,3 SMMLV exactos (100% prima media)",
+      "pillar": "pilar_contributivo",
+      "law_article": "Ley 2381 de 2024, artículo 19",
+      "status": "vigente",
+      "effective_date": "2028-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-019"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "salary_smmlv",
+            "op": "<=",
+            "value": 3.0
+          }
+        ],
+        "description": "Con ingreso base menor o igual a 2,3 SMMLV exactos, cero va al componente de ahorro individual."
+      },
+      "formula": {
+        "type": "classification",
+        "expression": "prima_media_smmlv = salary_smmlv; ahorro_individual_smmlv = 0",
+        "output_field": "regime",
+        "output_value": "pilar_contributivo_prima_media"
+      },
+      "parameters": {
+        "umbral_smmlv": 3.0
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Ingreso base de 2,3 SMMLV exactos: cero a ahorro individual (CP-06, Art. 19).",
+      "source_ref": "docs/P18_SPEC.md#casos-de-prueba",
+      "requires_legal_review": true,
+      "review_notes": "CP-06: caso de borde exacto en 2,3 SMMLV."
+    },
+    {
+      "id": "R-019-TOPE",
+      "title": "Tope máximo de cotización de 25 SMMLV",
+      "pillar": "pilar_contributivo",
+      "law_article": "Ley 2381 de 2024, artículo 19",
+      "status": "vigente",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-094"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "salary_smmlv",
+            "op": ">",
+            "value": 25.0
+          }
+        ],
+        "description": "Todo ingreso base superior a 25 SMMLV se topa en 25 SMMLV para efectos de cotización."
+      },
+      "formula": {
+        "type": "threshold",
+        "expression": "ibc_efectivo_smmlv = min(salary_smmlv, param('tope_cotizacion_smmlv'))",
+        "output_field": "tope_aplicado",
+        "output_value": true
+      },
+      "parameters": {
+        "tope_cotizacion_smmlv": 25.0
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Ingreso base mayor de 25 SMMLV aplica el tope configurado y cita la regla (CP-07, Art. 19).",
+      "source_ref": "docs/P18_SPEC.md#casos-de-prueba",
+      "requires_legal_review": true,
+      "review_notes": "CP-07: verificar tope parametrizado de 25 SMMLV."
+    },
+    {
+      "id": "R-020",
+      "title": "Tasa general de cotización del 16% (75% empleador / 25% trabajador)",
+      "pillar": "cotizacion",
+      "law_article": "Ley 2381 de 2024, artículo 20",
+      "status": "vigente",
+      "effective_date": "2028-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-019"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "salary_smmlv",
+            "op": ">",
+            "value": 0
+          }
+        ],
+        "description": "El aporte obligatorio al sistema es del 16% del ingreso base de cotización (hasta el tope de 25 SMMLV)."
+      },
+      "formula": {
+        "type": "contribution",
+        "expression": "aporte_total = ibc_efectivo * 0.16; empleador = aporte_total * 0.75; trabajador = aporte_total * 0.25",
+        "output_field": "tasa_cotizacion_total",
+        "output_value": 0.16
+      },
+      "parameters": {
+        "tasa_cotizacion_total": 0.16,
+        "tasa_cotizacion_empleador_share": 0.75,
+        "tasa_cotizacion_trabajador_share": 0.25
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): 16% del ingreso base: 75% lo paga el empleador y 25% el trabajador (Art. 20). CP-05: 3 SMMLV -> aporte 0,48 SMMLV.",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "Derivado de P18 v0.2 (requiere revisión jurídica)."
+    },
+    {
+      "id": "R-020-SOL-MIN",
+      "title": "Aporte solidario adicional desde 4 SMMLV (mínimo 1,5%)",
+      "pillar": "cotizacion",
+      "law_article": "Ley 2381 de 2024, artículo 20",
+      "status": "vigente",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-020"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "salary_smmlv",
+            "op": ">=",
+            "value": 4.0
+          }
+        ],
+        "description": "Aporte solidario adicional entre 1,5% y 3% para ingresos desde 4 SMMLV."
+      },
+      "formula": {
+        "type": "contribution",
+        "expression": "aporte_solidario_rate = 0.015 (tramo base desde 4 SMMLV)",
+        "output_field": "aplica_aporte_solidario",
+        "output_value": true
+      },
+      "parameters": {
+        "umbral_aporte_solidario_smmlv": 4.0,
+        "tasa_aporte_solidario_min": 0.015
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Aporte solidario adicional de 1,5% a 3%, desde 4 SMMLV (Art. 20).",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "Tramos exactos intermedios (7, 11, 19, 20 SMMLV) requieren confirmación literal [VALIDAR JURÍDICA]."
+    },
+    {
+      "id": "R-020-SOL-MAX",
+      "title": "Aporte solidario tramo superior (hasta 3%, ambigüedad ~19 SMMLV)",
+      "pillar": "cotizacion",
+      "law_article": "Ley 2381 de 2024, artículo 20",
+      "status": "en_revision_corte",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-020-SOL-MIN"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "salary_smmlv",
+            "op": ">=",
+            "value": 19.0
+          }
+        ],
+        "description": "Tramo superior de aporte solidario cercano a 19 SMMLV; el límite exacto no es claro en el texto consultado."
+      },
+      "formula": {
+        "type": "contribution",
+        "expression": "aporte_solidario_rate = 0.03 (referencia superior sujeta a aclaración jurídica)",
+        "output_field": "alerta_tramo_solidario_19",
+        "output_value": true
+      },
+      "parameters": {
+        "umbral_aporte_solidario_superior_smmlv": 19.0,
+        "tasa_aporte_solidario_max": 0.03
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): El límite entre los tramos de aporte solidario cercanos a 19 SMMLV no es claro en el texto consultado [VALIDAR JURÍDICA].",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "Ambigüedad explícitamente documentada en P18 v0.2 Sección 2 [VALIDAR JURÍDICA]."
+    },
+    {
+      "id": "R-023-C",
+      "title": "Distribución sobre 2,3 SMMLV: 13,2% a cuenta individual",
+      "pillar": "cotizacion",
+      "law_article": "Ley 2381 de 2024, artículo 23, literal c",
+      "status": "vigente",
+      "effective_date": "2028-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-019"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "ahorro_individual_smmlv",
+            "op": ">",
+            "value": 0
+          }
+        ],
+        "description": "De los 16 puntos porcentuales sobre el excedente de 2,3 SMMLV, 13,2 puntos van a la cuenta de ahorro individual."
+      },
+      "formula": {
+        "type": "contribution",
+        "expression": "cuenta_individual = ahorro_individual_smmlv * 0.132",
+        "output_field": "dist_cuenta_individual_smmlv",
+        "output_value": null
+      },
+      "parameters": {
+        "dist_sobre_umbral_cuenta_individual": 0.132
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): 13,2 puntos a la cuenta individual (Art. 23, literal c). CP-25: 0,7 * 0,132 = 0,0924 SMMLV.",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "Verificado aritméticamente contra CP-25 en P18 v0.2."
+    },
+    {
+      "id": "R-023-D",
+      "title": "Distribución sobre 2,3 SMMLV: 1,0% al Fondo de Ahorro",
+      "pillar": "fondo_ahorro",
+      "law_article": "Ley 2381 de 2024, artículo 23, literal d",
+      "status": "vigente",
+      "effective_date": "2028-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-019"
+      ],
+      "disposition_ref": "DISP-08",
+      "conditions": {
+        "all": [
+          {
+            "field": "ahorro_individual_smmlv",
+            "op": ">",
+            "value": 0
+          }
+        ],
+        "description": "1 punto porcentual sobre el excedente de 2,3 SMMLV se destina al Fondo de Ahorro del Pilar Contributivo."
+      },
+      "formula": {
+        "type": "contribution",
+        "expression": "fondo_ahorro = ahorro_individual_smmlv * 0.01",
+        "output_field": "dist_fondo_ahorro_smmlv",
+        "output_value": null
+      },
+      "parameters": {
+        "dist_sobre_umbral_fondo_ahorro": 0.01
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): 1 al Fondo de Ahorro (Art. 23, literal d). CP-25: 0,7 * 0,01 = 0,007 SMMLV.",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "Vinculado a disposiciones devueltas DISP-06 (art. 63) y DISP-08 (art. 92)."
+    },
+    {
+      "id": "R-023-E",
+      "title": "Distribución sobre 2,3 SMMLV: hasta 0,8% a administración",
+      "pillar": "cotizacion",
+      "law_article": "Ley 2381 de 2024, artículo 23, literal e",
+      "status": "vigente",
+      "effective_date": "2028-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-019"
+      ],
+      "disposition_ref": "DISP-04",
+      "conditions": {
+        "all": [
+          {
+            "field": "ahorro_individual_smmlv",
+            "op": ">",
+            "value": 0
+          }
+        ],
+        "description": "Hasta 0,8 puntos porcentuales sobre el excedente de 2,3 SMMLV destinados a gastos de administración."
+      },
+      "formula": {
+        "type": "contribution",
+        "expression": "administracion = ahorro_individual_smmlv * 0.008",
+        "output_field": "dist_admin_smmlv",
+        "output_value": null
+      },
+      "parameters": {
+        "dist_sobre_umbral_admin_max": 0.008
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): hasta 0,8 a administración (Art. 23, literal e). CP-25: 0,7 * 0,008 = 0,0056 SMMLV.",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "Falta confirmar ritmo con que la comisión baja a cero [VALIDAR JURÍDICA]. Vinculado a DISP-04 (parágrafo transitorio)."
+    },
+    {
+      "id": "R-023-F",
+      "title": "Distribución sobre 2,3 SMMLV: hasta 1,0% a seguros de invalidez y muerte",
+      "pillar": "cotizacion",
+      "law_article": "Ley 2381 de 2024, artículo 23, literal f",
+      "status": "vigente",
+      "effective_date": "2028-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-019"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "ahorro_individual_smmlv",
+            "op": ">",
+            "value": 0
+          }
+        ],
+        "description": "Hasta 1 punto porcentual sobre el excedente de 2,3 SMMLV destinado a seguros previsionales de invalidez y sobrevivencia."
+      },
+      "formula": {
+        "type": "contribution",
+        "expression": "seguros = ahorro_individual_smmlv * 0.01",
+        "output_field": "dist_seguros_smmlv",
+        "output_value": null
+      },
+      "parameters": {
+        "dist_sobre_umbral_seguros_max": 0.01
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): hasta 1 a seguros de invalidez y muerte; suman 16 puntos con literales c, d y e (Art. 23, literal f). CP-25: 0,7 * 0,01 = 0,007 SMMLV.",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "Falta confirmar el esquema que defina el Gobierno para traslado a Colpensiones [VALIDAR JURÍDICA]."
+    },
+    {
+      "id": "R-032-EDAD",
+      "title": "Edad de pensión de vejez (62 años hombres, 57 mujeres)",
+      "pillar": "pension_vejez",
+      "law_article": "Ley 2381 de 2024, artículo 32",
+      "status": "vigente",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-094"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "any": [
+          {
+            "field": "age_mujer",
+            "op": ">=",
+            "value": 57
+          },
+          {
+            "field": "age_hombre",
+            "op": ">=",
+            "value": 62
+          }
+        ],
+        "description": "Requisito general de edad para pensión de vejez."
+      },
+      "formula": {
+        "type": "threshold",
+        "expression": "edad_pension = 57 si sex == 'F' else 62",
+        "output_field": "required_age_vejez",
+        "output_value": null
+      },
+      "parameters": {
+        "vejez_edad_mujer": 57,
+        "vejez_edad_hombre": 62
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): 62 años los hombres y 57 las mujeres (Art. 32).",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "Derivado de P18 v0.2 (requiere revisión jurídica)."
+    },
+    {
+      "id": "R-032-SEM-H",
+      "title": "Semanas mínimas de pensión de vejez para hombres (1.300 semanas)",
+      "pillar": "pension_vejez",
+      "law_article": "Ley 2381 de 2024, artículo 32",
+      "status": "vigente",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-094"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "sex",
+            "op": "==",
+            "value": "M"
+          }
+        ],
+        "description": "Exigencia de 1.300 semanas cotizadas para hombres en pensión de vejez."
+      },
+      "formula": {
+        "type": "threshold",
+        "expression": "semanas_requeridas = 1300",
+        "output_field": "required_weeks_vejez",
+        "output_value": 1300
+      },
+      "parameters": {
+        "vejez_semanas_hombre": 1300
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): 1.300 semanas para hombres (Art. 32).",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "Derivado de P18 v0.2 (requiere revisión jurídica)."
+    },
+    {
+      "id": "R-032-SEM-M",
+      "title": "Tabla anual progresiva de semanas para mujeres (1.275 en 2025 a 1.000 en 2036)",
+      "pillar": "pension_vejez",
+      "law_article": "Ley 2381 de 2024, artículo 32",
+      "status": "vigente",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-094"
+      ],
+      "disposition_ref": "DISP-05",
+      "conditions": {
+        "all": [
+          {
+            "field": "sex",
+            "op": "==",
+            "value": "F"
+          }
+        ],
+        "description": "Para mujeres las semanas exigidas disminuyen 25 semanas por año desde 1.275 en 2025 hasta 1.000 en 2036."
+      },
+      "formula": {
+        "type": "table_lookup",
+        "expression": "lookup(vejez_semanas_mujer_por_anio, clamp(year, 2025, 2036))",
+        "output_field": "required_weeks_vejez",
+        "output_value": null
+      },
+      "parameters": {
+        "vejez_semanas_mujer_por_anio": {
+          "2025": 1275,
+          "2026": 1250,
+          "2027": 1225,
+          "2028": 1200,
+          "2029": 1175,
+          "2030": 1150,
+          "2031": 1125,
+          "2032": 1100,
+          "2033": 1075,
+          "2034": 1050,
+          "2035": 1025,
+          "2036": 1000
+        }
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Para mujeres bajan de 1.275 en 2025 a 1.000 en 2036 (Art. 32). CP-08: 2033 -> 1.075 y 2034 -> 1.050.",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "Si aplica art. 36 (DISP-05), se resta la reducción por hijos según interpretación elegida."
+    },
+    {
+      "id": "R-032-L100",
+      "title": "Remisión normativa a Ley 100 de 1993 para afiliados en transición",
+      "pillar": "transicion",
+      "law_article": "Ley 2381 de 2024, artículo 75; Ley 100 de 1993",
+      "status": "vigente",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-075"
+      ],
+      "disposition_ref": null,
+      "conditions": {
+        "all": [
+          {
+            "field": "in_transition",
+            "op": "==",
+            "value": true
+          }
+        ],
+        "description": "Afiliados cubiertos por transición continúan regidos por las reglas de la Ley 100 de 1993."
+      },
+      "formula": {
+        "type": "metadata",
+        "expression": "applicable_law = 'LEY_100_DE_1993'",
+        "output_field": "applicable_law",
+        "output_value": "LEY_100_DE_1993"
+      },
+      "parameters": {},
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Para el régimen anterior solo revisamos la remisión a la Ley 100. Sus reglas por modalidad se levantan en F1.",
+      "source_ref": "docs/P18_SPEC.md#las-reglas-base-que-revisamos",
+      "requires_legal_review": true,
+      "review_notes": "Las modalidades específicas de Ley 100 se detallarán en F1 [VALIDAR JURÍDICA]."
+    },
+    {
+      "id": "R-011-D",
+      "title": "[DEVUELTA] Naturaleza de los recursos y propiedad de las cuentas",
+      "pillar": "disposicion_devuelta",
+      "law_article": "Ley 2381 de 2024, artículo 11, inciso 4",
+      "status": "devuelta",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-094"
+      ],
+      "disposition_ref": "DISP-01",
+      "conditions": {
+        "all": [
+          {
+            "field": "has_individual_account",
+            "op": "==",
+            "value": true
+          }
+        ],
+        "description": "Disposición devuelta por la Corte Constitucional; proposición negada en plenaria de la Cámara."
+      },
+      "formula": {
+        "type": "flag_review",
+        "expression": "flag_pendiente_revision('DISP-01')",
+        "output_field": "affected_by_DISP_01",
+        "output_value": true
+      },
+      "parameters": {
+        "motor_status": "pendiente_revision_juridica"
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Artículo 11, inciso 4 — Naturaleza de los recursos y propiedad de las cuentas. Resultado Cámara: Proposición negada. Estado en el motor: Pendiente.",
+      "source_ref": "docs/P18_SPEC.md#las-nueve-disposiciones-devueltas",
+      "requires_legal_review": true,
+      "review_notes": "pendiente_revision_juridica — No presentar como definitiva hasta pronunciamiento de la Corte Constitucional."
+    },
+    {
+      "id": "R-014-D",
+      "title": "[DEVUELTA] Bonos pensionales: equivalencias y cálculo",
+      "pillar": "disposicion_devuelta",
+      "law_article": "Ley 2381 de 2024, artículo 14",
+      "status": "devuelta",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-094"
+      ],
+      "disposition_ref": "DISP-02",
+      "conditions": {
+        "all": [
+          {
+            "field": "has_pension_bond",
+            "op": "==",
+            "value": true
+          }
+        ],
+        "description": "Afiliados con posible bono pensional. Fuentes difieren sobre si se devolvió el artículo completo o un parágrafo."
+      },
+      "formula": {
+        "type": "flag_review",
+        "expression": "flag_pendiente_revision('DISP-02')",
+        "output_field": "affected_by_DISP_02",
+        "output_value": true
+      },
+      "parameters": {
+        "motor_status": "pendiente_revision_juridica"
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Artículo 14 — Bonos pensionales: equivalencias y cálculo. Resultado Cámara: Proposición negada. Estado: Pendiente.",
+      "source_ref": "docs/P18_SPEC.md#las-nueve-disposiciones-devueltas",
+      "requires_legal_review": true,
+      "review_notes": "pendiente_revision_juridica — Discrepancia entre fuentes [16] y [2]; leer parte resolutiva original [VALIDAR JURÍDICA]."
+    },
+    {
+      "id": "R-019K-D",
+      "title": "[DEVUELTA] Regulación de fondos en el pilar contributivo",
+      "pillar": "disposicion_devuelta",
+      "law_article": "Ley 2381 de 2024, artículo 19, literal k",
+      "status": "devuelta",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-019"
+      ],
+      "disposition_ref": "DISP-03",
+      "conditions": {
+        "all": [
+          {
+            "field": "salary_smmlv",
+            "op": ">",
+            "value": 3.0
+          }
+        ],
+        "description": "Afiliados que cotizan en el componente complementario de ahorro individual del pilar contributivo."
+      },
+      "formula": {
+        "type": "flag_review",
+        "expression": "flag_pendiente_revision('DISP-03')",
+        "output_field": "affected_by_DISP_03",
+        "output_value": true
+      },
+      "parameters": {
+        "motor_status": "pendiente_revision_juridica"
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Artículo 19, literal k — Regulación de fondos en el pilar contributivo. Resultado Cámara: Proposición negada. Estado: Pendiente.",
+      "source_ref": "docs/P18_SPEC.md#las-nueve-disposiciones-devueltas",
+      "requires_legal_review": true,
+      "review_notes": "pendiente_revision_juridica — Verificar alcance final tras fallo de la Corte."
+    },
+    {
+      "id": "R-023T-D",
+      "title": "[DEVUELTA] Comisión transitoria de administradoras",
+      "pillar": "disposicion_devuelta",
+      "law_article": "Ley 2381 de 2024, artículo 23, parágrafo transitorio",
+      "status": "devuelta",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-023-E"
+      ],
+      "disposition_ref": "DISP-04",
+      "conditions": {
+        "all": [
+          {
+            "field": "ahorro_individual_smmlv",
+            "op": ">",
+            "value": 0
+          }
+        ],
+        "description": "Afiliados con cotización sobre el umbral de 2,3 SMMLV impactados por comisión transitoria de administración."
+      },
+      "formula": {
+        "type": "flag_review",
+        "expression": "flag_pendiente_revision('DISP-04')",
+        "output_field": "affected_by_DISP_04",
+        "output_value": true
+      },
+      "parameters": {
+        "motor_status": "pendiente_revision_juridica",
+        "dist_sobre_umbral_admin_max": 0.008
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Artículo 23, parágrafo transitorio — Comisión de administradoras. Resultado Cámara: Se negó eliminarla (100 a 8). Estado: Pendiente.",
+      "source_ref": "docs/P18_SPEC.md#las-nueve-disposiciones-devueltas",
+      "requires_legal_review": true,
+      "review_notes": "pendiente_revision_juridica — Confirmar ritmo de reducción de comisión a cero."
+    },
+    {
+      "id": "R-036-D",
+      "title": "[SIMULACIÓN ACTIVA] Reducción de 50 semanas por hijo (hasta 3 hijos, lectura A)",
+      "pillar": "disposicion_devuelta",
+      "law_article": "Ley 2381 de 2024, artículo 36",
+      "status": "vigente",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-032-SEM-M"
+      ],
+      "disposition_ref": "DISP-05",
+      "conditions": {
+        "all": [
+          {
+            "field": "sex",
+            "op": "==",
+            "value": "F"
+          },
+          {
+            "field": "children",
+            "op": ">",
+            "value": 0
+          }
+        ],
+        "description": "Mujeres con uno o más hijos. Máximo 3 hijos computables (hasta 150 semanas de reducción)."
+      },
+      "formula": {
+        "type": "reduction",
+        "expression": "max(piso_semanas_reduccion_hijos, required_weeks_vejez - min(children, 3) * 50)",
+        "output_field": "simulated_required_weeks_with_children",
+        "output_value": null
+      },
+      "parameters": {
+        "motor_status": "simulacion_activa_lectura_a",
+        "reduccion_semanas_por_hijo": 50,
+        "max_hijos_reduccion": 3,
+        "piso_semanas_reduccion_hijos": 850
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Artículo 36 — 50 semanas menos por hijo, hasta tres. Resultado Cámara: Se negó endurecer el requisito. Estado: Pendiente.",
+      "source_ref": "docs/P18_SPEC.md#demostracion-con-un-caso-ficticio",
+      "requires_legal_review": true,
+      "interpretation_options": [
+        {
+          "id": "A",
+          "label": "Resta de la tabla anual (piso 850)",
+          "description": "La reducción se resta de la tabla anual del artículo 32, con piso de 850 semanas. Ejemplo Rosa 2033 con 2 hijos: 1.075 - 100 = 975 semanas.",
+          "selected_for_simulation": true
+        },
+        {
+          "id": "B",
+          "label": "Otra base de resta (por definir jurídica)",
+          "description": "Interpretación alternativa sobre la base desde la que se descuentan las 50 semanas por hijo. Pendiente elección formal de jurídica.",
+          "selected_for_simulation": false
+        }
+      ],
+      "review_notes": "SIMULACIÓN HU-09: artículo 36 activado solo en escenario v2.0-simulacion; sigue devuelto en v1.0-vigente."
+    },
+    {
+      "id": "R-063-D",
+      "title": "[DEVUELTA] Inversión del Fondo de Ahorro",
+      "pillar": "disposicion_devuelta",
+      "law_article": "Ley 2381 de 2024, artículo 63, inciso 2",
+      "status": "devuelta",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-023-D"
+      ],
+      "disposition_ref": "DISP-06",
+      "conditions": {
+        "all": [
+          {
+            "field": "ahorro_individual_smmlv",
+            "op": ">",
+            "value": 0
+          }
+        ],
+        "description": "Afecta la política de inversión de los recursos aportados al Fondo de Ahorro (1% sobre excedente de 2,3 SMMLV)."
+      },
+      "formula": {
+        "type": "flag_review",
+        "expression": "flag_pendiente_revision('DISP-06')",
+        "output_field": "affected_by_DISP_06",
+        "output_value": true
+      },
+      "parameters": {
+        "motor_status": "pendiente_revision_juridica"
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Artículo 63, inciso 2 — Inversión del fondo de ahorro. Resultado Cámara: Constancia, sin votación. Estado: Pendiente.",
+      "source_ref": "docs/P18_SPEC.md#las-nueve-disposiciones-devueltas",
+      "requires_legal_review": true,
+      "review_notes": "pendiente_revision_juridica — Constancia sin votación en plenaria."
+    },
+    {
+      "id": "R-084-D",
+      "title": "[DEVUELTA] Impuesto a pensiones desde 1.000 UVT",
+      "pillar": "disposicion_devuelta",
+      "law_article": "Ley 2381 de 2024, artículo 84, numeral 5",
+      "status": "devuelta",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-094"
+      ],
+      "disposition_ref": "DISP-07",
+      "conditions": {
+        "all": [
+          {
+            "field": "estimated_pension_uvt_annual",
+            "op": ">=",
+            "value": 1000
+          }
+        ],
+        "description": "Pensiones proyectadas desde 1.000 UVT sujetas a eventual impuesto según disposición pendiente."
+      },
+      "formula": {
+        "type": "tax_flag",
+        "expression": "flag_pendiente_revision('DISP-07') si pension_uvt >= 1000",
+        "output_field": "affected_by_DISP_07",
+        "output_value": true
+      },
+      "parameters": {
+        "motor_status": "pendiente_revision_juridica",
+        "impuesto_pension_uvt_umbral": 1000
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Artículo 84, numeral 5 — Impuesto a pensiones desde 1.000 UVT. Resultado Cámara: Constancia, sin votación. Estado: Pendiente.",
+      "source_ref": "docs/P18_SPEC.md#las-nueve-disposiciones-devueltas",
+      "requires_legal_review": true,
+      "review_notes": "pendiente_revision_juridica — No aplicar descuento tributario automático hasta fallo definitivo."
+    },
+    {
+      "id": "R-092-D",
+      "title": "[DEVUELTA] Fondo de Ahorro del Pilar Contributivo",
+      "pillar": "disposicion_devuelta",
+      "law_article": "Ley 2381 de 2024, artículo 92, inciso 1",
+      "status": "devuelta",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-023-D"
+      ],
+      "disposition_ref": "DISP-08",
+      "conditions": {
+        "all": [
+          {
+            "field": "ahorro_individual_smmlv",
+            "op": ">",
+            "value": 0
+          }
+        ],
+        "description": "Regulación del Fondo de Ahorro del Pilar Contributivo; impacta el destino del 1% sobre el excedente."
+      },
+      "formula": {
+        "type": "flag_review",
+        "expression": "flag_pendiente_revision('DISP-08')",
+        "output_field": "affected_by_DISP_08",
+        "output_value": true
+      },
+      "parameters": {
+        "motor_status": "pendiente_revision_juridica"
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Artículo 92, inciso 1 — Fondo de Ahorro del Pilar Contributivo. Resultado Cámara: Constancia, sin votación. Estado: Pendiente.",
+      "source_ref": "docs/P18_SPEC.md#las-nueve-disposiciones-devueltas",
+      "requires_legal_review": true,
+      "review_notes": "pendiente_revision_juridica — Constancia sin votación en plenaria."
+    },
+    {
+      "id": "R-093-D",
+      "title": "[DEVUELTA] Comunidades étnicas y campesinado",
+      "pillar": "disposicion_devuelta",
+      "law_article": "Ley 2381 de 2024, artículo 93",
+      "status": "devuelta",
+      "effective_date": "2027-04-01",
+      "known_since": "2026-12-22",
+      "version": "2.0-sim",
+      "depends_on": [
+        "R-094"
+      ],
+      "disposition_ref": "DISP-09",
+      "conditions": {
+        "all": [
+          {
+            "field": "ethnic_or_rural_community",
+            "op": "==",
+            "value": true
+          }
+        ],
+        "description": "Afiliados pertenecientes a comunidades étnicas o campesinas cubiertos por la disposición especial devuelta."
+      },
+      "formula": {
+        "type": "flag_review",
+        "expression": "flag_pendiente_revision('DISP-09')",
+        "output_field": "affected_by_DISP_09",
+        "output_value": true
+      },
+      "parameters": {
+        "motor_status": "pendiente_revision_juridica"
+      },
+      "citation_text": "Derivado de P18 v0.2 (requiere revisión jurídica): Artículo 93 — Comunidades étnicas y campesinado. Resultado Cámara: Proposición retirada. Estado: Pendiente.",
+      "source_ref": "docs/P18_SPEC.md#las-nueve-disposiciones-devueltas",
+      "requires_legal_review": true,
+      "review_notes": "pendiente_revision_juridica — Proposición retirada en plenaria de la Cámara."
+    }
+  ]
+}

@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gft.com/p18/schema/normative-ruleset.v1.json",
+  "title": "P18 Motor Normativo Pensional - Esquema de Reglas",
+  "description": "Esquema abierto para conjuntos de reglas ejecutables del Motor Normativo Pensional (Ley 2381 de 2024 y Ley 100 de 1993), derivado de P18 Documento v0.2 (requiere revisión jurídica).",
+  "type": "object",
+  "required": ["metadata", "parameters", "rules"],
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "required": ["ruleset_version", "title", "effective_date", "known_since", "source_document", "requires_legal_review"],
+      "properties": {
+        "ruleset_version": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "effective_date": { "type": "string", "format": "date" },
+        "known_since": { "type": "string", "format": "date" },
+        "legal_basis": { "type": "array", "items": { "type": "string" } },
+        "source_document": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["vigente", "borrador", "en_revision_corte", "devuelta"]
+        },
+        "simulation": { "type": "boolean" },
+        "base_version": { "type": "string" },
+        "diff_summary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["parameter_or_rule", "from_value", "to_value", "reason"],
+            "properties": {
+              "parameter_or_rule": { "type": "string" },
+              "from_value": {},
+              "to_value": {},
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "requires_legal_review": { "type": "boolean" },
+        "disclaimer": { "type": "string" }
+      }
+    },
+    "parameters": {
+      "type": "object",
+      "description": "Parámetros normativos centralizados para evitar cifras legales quemadas en código.",
+      "additionalProperties": true
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/NormativeRule" }
+    }
+  },
+  "$defs": {
+    "NormativeRule": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "pillar",
+        "law_article",
+        "status",
+        "effective_date",
+        "version",
+        "conditions",
+        "formula",
+        "parameters",
+        "citation_text",
+        "review_notes"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^R-[0-9A-Z-]+$"
+        },
+        "title": { "type": "string" },
+        "pillar": {
+          "type": "string",
+          "enum": [
+            "general",
+            "vigencia",
+            "transicion",
+            "traslado",
+            "pilar_solidario",
+            "pilar_semicontributivo",
+            "pilar_contributivo",
+            "cotizacion",
+            "pension_vejez",
+            "fondo_ahorro",
+            "disposicion_devuelta"
+          ]
+        },
+        "law_article": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["vigente", "borrador", "en_revision_corte", "devuelta"]
+        },
+        "effective_date": { "type": "string", "format": "date" },
+        "known_since": { "type": "string" },
+        "version": { "type": "string" },
+        "historical": { "type": "boolean" },
+        "closed_date": { "type": "string" },
+        "depends_on": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "disposition_ref": {
+          "type": ["string", "null"]
+        },
+        "conditions": {
+          "type": "object",
+          "description": "Condiciones declarativas evaluables por el motor determinístico.",
+          "properties": {
+            "all": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/ConditionClause" }
+            },
+            "any": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/ConditionClause" }
+            },
+            "description": { "type": "string" }
+          }
+        },
+        "formula": {
+          "type": "object",
+          "description": "Expresión o efecto estructurado de la regla.",
+          "required": ["type", "expression"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "classification",
+                "split",
+                "contribution",
+                "threshold",
+                "table_lookup",
+                "reduction",
+                "eligibility",
+                "date_rule",
+                "flag_review",
+                "tax_flag",
+                "metadata"
+              ]
+            },
+            "expression": { "type": "string" },
+            "output_field": { "type": "string" },
+            "output_value": {}
+          }
+        },
+        "parameters": {
+          "type": "object",
+          "description": "Referencias o valores locales usados por la regla.",
+          "additionalProperties": true
+        },
+        "citation_text": { "type": "string" },
+        "source_ref": { "type": "string" },
+        "requires_legal_review": { "type": "boolean" },
+        "interpretation_options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "label", "description"],
+            "properties": {
+              "id": { "type": "string" },
+              "label": { "type": "string" },
+              "description": { "type": "string" },
+              "selected_for_simulation": { "type": "boolean" }
+            }
+          }
+        },
+        "signatures": {
+          "type": "object",
+          "properties": {
+            "juridica": { "type": "string" },
+            "actuarial": { "type": "string" }
+          }
+        },
+        "review_notes": { "type": "string" }
+      }
+    },
+    "ConditionClause": {
+      "type": "object",
+      "required": ["field", "op", "value"],
+      "properties": {
+        "field": { "type": "string" },
+        "op": {
+          "type": "string",
+          "enum": ["==", "!=", ">", ">=", "<", "<=", "in", "not_in", "exists", "between"]
+        },
+        "value": {}
+      }
+    }
+  }
+}

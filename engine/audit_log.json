@@ -1,0 +1,84 @@
+{
+  "versions": {
+    "v1.0-vigente": {
+      "version_id": "v1.0-vigente",
+      "label": "v1.0 Vigente (Corte 2027-04-01, Umbral 2,3 SMMLV)",
+      "status": "vigente",
+      "effective_date": "2027-04-01",
+      "source_file": "spec/rules_v1.json",
+      "description": "Versión base derivada de P18 v0.2 (Ley 2381 de 2024 + Sentencia C-264 de 2026). Incluye 28 reglas base y 9 disposiciones devueltas marcadas como pendientes.",
+      "created_by": "sistema_p18",
+      "created_by_role": "actuaria",
+      "created_at": "2026-12-26T05:35:45Z",
+      "updated_at": "2026-12-26T05:35:45Z",
+      "reviewed_by": "comite_normativo",
+      "reviewed_by_role": "juridica",
+      "reviewed_at": "2026-12-26T05:35:45Z",
+      "approvals": [
+        {
+          "actor": "comite_normativo",
+          "role": "juridica",
+          "at": "2026-12-26T05:35:45Z"
+        },
+        {
+          "actor": "lider_actuaria",
+          "role": "actuaria",
+          "at": "2026-12-26T05:35:45Z"
+        }
+      ],
+      "overrides": {},
+      "sha256_fingerprint": "899ef14d61acf449cbd8161e339b72ba1e11af92039a7df83ce443dac7490627",
+      "notes": "Requiere validación jurídica y actuarial formal antes de producción."
+    },
+    "v2.0-simulacion": {
+      "version_id": "v2.0-simulacion",
+      "label": "v2.0 Simulación (Corte 2028-04-01, Umbral 3,0 SMMLV)",
+      "status": "borrador",
+      "effective_date": "2028-04-01",
+      "source_file": "spec/rules_v2_sim.json",
+      "description": "Escenario hipotético para análisis de impacto: umbral 3,0 SMMLV, corte 2028-04-01 y simulación de firmeza del Art. 36 (reducción por hijos).",
+      "created_by": "analista_p18",
+      "created_by_role": "actuaria",
+      "created_at": "2026-12-26T05:35:45Z",
+      "updated_at": "2026-12-26T05:35:45Z",
+      "reviewed_by": null,
+      "reviewed_by_role": null,
+      "reviewed_at": null,
+      "approvals": [],
+      "overrides": {
+        "umbral_smmlv": 3.0,
+        "fecha_corte_reforma": "2028-04-01"
+      },
+      "sha256_fingerprint": "99ed2846c3d7d60a48214852bd08cefbc92161a2c432c20c666657f9a1ab092c",
+      "notes": "Borrador de simulación; no apto para canales de afiliados."
+    }
+  },
+  "audit_log": [
+    {
+      "entry_id": "AUD-0001",
+      "timestamp": "2026-12-26T05:35:45Z",
+      "version_id": "v1.0-vigente",
+      "action": "created",
+      "actor": "sistema_p18",
+      "role": "actuaria",
+      "from_status": "nuevo",
+      "to_status": "vigente",
+      "notes": "Inicialización automática de v1.0-vigente.",
+      "sha256_fingerprint": "899ef14d61acf449cbd8161e339b72ba1e11af92039a7df83ce443dac7490627",
+      "entry_hash": "15cf171de9a2c9abb7045753b8a8ed4dbd3af09ee17b68514fdd8c7458a3f595"
+    },
+    {
+      "entry_id": "AUD-0002",
+      "timestamp": "2026-12-26T05:35:45Z",
+      "version_id": "v2.0-simulacion",
+      "action": "created",
+      "actor": "analista_p18",
+      "role": "actuaria",
+      "from_status": "nuevo",
+      "to_status": "borrador",
+      "notes": "Inicialización automática de v2.0-simulacion.",
+      "sha256_fingerprint": "99ed2846c3d7d60a48214852bd08cefbc92161a2c432c20c666657f9a1ab092c",
+      "entry_hash": "44f7045680c835ff82b40baa2d8d7f35dbb1c8eae872fec4d6555e0609df63ef"
+    }
+  ]
+}
