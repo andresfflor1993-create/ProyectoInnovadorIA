@@ -1223,11 +1223,166 @@ body {
   .kpi-row { grid-template-columns: 1fr 1fr; }
 }
 
-@media (max-width: 760px) {
-  .workbench-body { flex-direction: column; }
-  .rail { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
-  .rail-nav { flex-direction: row; overflow-x: auto; }
-  .rail-footer, .rail-search-wrap { display: none; }
-  .flow-diagram-inner, .risk-grid, .versions-grid, .kpi-row { grid-template-columns: 1fr; }
-  .cutoff-bar { flex-direction: column; align-items: stretch; }
+/* -------------------- 6 Funcionalidades Avanzadas -------------------- */
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  position: relative;
+  z-index: 2;
+}
+
+.compare-grid[hidden] {
+  display: none !important;
+}
+
+.compare-col {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+}
+
+.compare-col.alt {
+  border-color: var(--blue-border);
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.06);
+}
+
+.compare-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.compare-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12.5px;
+}
+
+.drawer-body[hidden] {
+  display: none !important;
+}
+
+.compare-row:last-child {
+  border-bottom: none;
+}
+
+.delta-tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  margin-left: 6px;
+}
+
+.delta-up { background: var(--blue-soft); color: var(--blue); }
+.delta-warn { background: var(--coral-soft); color: var(--coral); }
+
+.textarea-clean {
+  width: 100%;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  resize: vertical;
+  outline: none;
+}
+
+.textarea-clean:focus {
+  border-color: var(--blue);
+  background: var(--surface);
+}
+
+.bp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.bp-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 11.5px;
+}
+
+.bp-card strong {
+  font-family: var(--font-mono);
+  color: var(--ink);
+}
+
+.bp-card span {
+  display: block;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.wide-modal {
+  width: 640px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  padding: 0 18px;
+  gap: 16px;
+}
+
+.mtab {
+  border: none;
+  background: transparent;
+  padding: 10px 2px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+
+.mtab.active {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+}
+
+.radar-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+#sens-svg-chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+@media (max-width: 900px) {
+  .compare-grid,
+  .radar-cards,
+  .bp-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .topbar, .rail, .drawer-head, .modal-tabs, .drawer-foot { display: none !important; }
+  .modal-backdrop { position: static; background: none; padding: 0; }
+  .modal-card { border: none; width: 100%; max-width: none; }
 }

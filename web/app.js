@@ -601,6 +601,225 @@
       </div>`).join("") || `<p class="muted">Sin eventos.</p>`;
   }
 
+  /* -------------------- 6 Funcionalidades Avanzadas -------------------- */
+
+  let lastDossier = null;
+  let lastRadarAnalysis = null;
+  let lastWhatIfOverrides = null;
+
+  // 1) Radar de sentencias y cambios normativos
+  async function loadRadarSamples() {
+    try {
+      const res = await api("/api/radar/samples");
+      const bar = $("radar-samples-bar");
+      bar.innerHTML = (res.samples || [])
+        .map((s) => `<button class="btn btn-outline btn-sm" type="button" data-text="${esc(s.text)}">${esc(s.title.split("—")[0].trim())}</button>`)
+        .join("");
+      bar.querySelectorAll("button").forEach((b) => {
+        b.addEventListener("click", () => {
+          $("radar-text").value = b.dataset.text;
+          analyzeRadar();
+        });
+      });
+    } catch (_) { /* ignore */ }
+  }
+
+  async function analyzeRadar() {
+    const text = $("radar-text").value.trim();
+    if (!text) return;
+    $("radar-status-msg").textContent = "Analizando…";
+    try {
+      const res = await api("/api/radar/analyze", {
+        method: "POST",
+        body: JSON.stringify({ text, base_version: "v1" }),
+      });
+      lastRadarAnalysis = res;
+      const hasOv = Object.keys(res.detected_overrides || {}).length > 0;
+      $("btn-radar-draft").hidden = !hasOv;
+      $("radar-status-msg").textContent = `Severidad: ${res.severity.toUpperCase()}`;
+
+      const chHtml = (res.changes || []).map((c) => `
+        <div class="compare-row">
+          <span><strong>${esc(c.label)}</strong><br><small class="muted">${esc(c.article)}</small></span>
+          <span><span class="chip chip-neutral">${esc(c.old_value)}</span> → <span class="chip chip-blue">${esc(c.new_value)}</span></span>
+        </div>`).join("") || `<p class="muted">No se detectaron cambios numéricos/fecha automáticos.</p>`;
+
+      const rulesHtml = (res.affected_rules || []).map((r) => `
+        <div class="compare-row">
+          <span><span class="mono">${esc(r.id)}</span> · ${esc(r.title)}</span>
+          ${statusChip(r.status)}
+        </div>`).join("") || `<p class="muted">Sin artículos específicos detectados.</p>`;
+
+      const dispHtml = (res.affected_dispositions || []).map((d) => `
+        <span class="chip chip-coral" style="margin:3px">${esc(cleanArticle(d.article))} · ${esc(d.topic)}</span>`).join("");
+
+      $("radar-results").hidden = false;
+      $("radar-results").innerHTML = `
+        <div class="surface-card">
+          <div class="card-head"><h2>${esc(res.summary)}</h2><span class="chip ${res.severity === "alta" ? "chip-coral" : "chip-amber"}">Riesgo ${esc(res.severity)}</span></div>
+          ${dispHtml ? `<div style="margin-bottom:10px">${dispHtml}</div>` : ""}
+          <div class="radar-cards">
+            <div><h4 style="margin:0 0 8px;font-size:12.5px">Diff de parámetros detectados</h4>${chHtml}</div>
+            <div><h4 style="margin:0 0 8px;font-size:12.5px">Reglas relacionadas (${(res.affected_rules || []).length})</h4>${rulesHtml}</div>
+          </div>
+          <p class="muted" style="margin:12px 0 0;font-size:11.5px">${esc(res.disclaimer)}</p>
+        </div>`;
+    } catch (err) {
+      $("radar-status-msg").textContent = `Error: ${err.message}`;
+    }
+  }
+
+  async function createDraftFromOverrides(overrides, label, desc, statusEl) {
+    try {
+      const res = await api("/api/radar/create-draft", {
+        method: "POST",
+        body: JSON.stringify({ overrides, label, description: desc, actor: "analista.normativo", role: "maker" }),
+      });
+      if (statusEl) statusEl.textContent = `Creado ${res.version.version_id} en Aprobaciones.`;
+      loadAuditAndVersions();
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Error: ${err.message}`;
+    }
+  }
+
+  // 2) Comparador visual de escenarios (v1 vs v2) en Flujo
+  async function renderFlowCompare() {
+    const active = $("toggle-compare").checked;
+    $("compare-grid").hidden = !active;
+    $("flow-diagram-inner").hidden = active;
+    if (!active) {
+      requestAnimationFrame(drawWires);
+      return;
+    }
+    const affiliate = getFormAffiliate();
+    try {
+      const [a, b] = await Promise.all([
+        api("/api/evaluate", { method: "POST", body: JSON.stringify({ version: "v1", cutoff_date: state.cutoff, affiliate }) }),
+        api("/api/evaluate", { method: "POST", body: JSON.stringify({ version: "v2", cutoff_date: state.cutoff, affiliate }) }),
+      ]);
+      const deltaBen = (b.estimated_monthly_benefit_cop || 0) - (a.estimated_monthly_benefit_cop || 0);
+      const deltaColp = (b.contribution_split?.colpensiones_monthly_cop || 0) - (a.contribution_split?.colpensiones_monthly_cop || 0);
+      const deltaAccai = (b.contribution_split?.accai_monthly_cop || 0) - (a.contribution_split?.accai_monthly_cop || 0);
+      const regChanged = a.regime !== b.regime;
+
+      const card = (r, title, alt, showDeltas) => `
+        <div class="compare-col ${alt ? "alt" : ""}">
+          <div class="compare-head"><strong>${esc(title)}</strong>${statusChip(alt ? "en_revision" : "vigente")}</div>
+          <div class="compare-row"><span>Régimen</span><span><strong>${esc(r.regime_label)}</strong>${showDeltas && regChanged ? `<span class="delta-tag delta-warn">Cambió</span>` : ""}</span></div>
+          <div class="compare-row"><span>Umbral SMMLV</span><strong>${num(r.contribution_split?.umbral_smmlv, 1)} SMMLV</strong></div>
+          <div class="compare-row"><span>Colpensiones / mes</span><span><strong>${cop(r.contribution_split?.colpensiones_monthly_cop)}</strong>${showDeltas && deltaColp !== 0 ? `<span class="delta-tag delta-up">${deltaColp > 0 ? "+" : ""}${cop(deltaColp)}</span>` : ""}</span></div>
+          <div class="compare-row"><span>ACCAI / mes</span><span><strong>${cop(r.contribution_split?.accai_monthly_cop)}</strong>${showDeltas && deltaAccai !== 0 ? `<span class="delta-tag delta-up">${deltaAccai > 0 ? "+" : ""}${cop(deltaAccai)}</span>` : ""}</span></div>
+          <div class="compare-row"><span>Pensión proyectada</span><span><strong>${cop(r.estimated_monthly_benefit_cop)}</strong>${showDeltas && deltaBen !== 0 ? `<span class="delta-tag delta-up">${deltaBen > 0 ? "+" : ""}${cop(deltaBen)}</span>` : ""}</span></div>
+        </div>`;
+
+      $("compare-grid").innerHTML = card(a, "Escenario A · v1.0 Vigente", false, false) + card(b, "Escenario B · v2.0 Simulación", true, true);
+    } catch (err) {
+      $("compare-grid").innerHTML = `<div class="surface-card">Error: ${esc(err.message)}</div>`;
+    }
+  }
+
+  // 3) Dossier / Dictamen firmado + Verificador de integridad
+  async function openDossierModal() {
+    $("dossier-modal").hidden = false;
+    $("dossier-preview").innerHTML = `<p class="muted">Generando dictamen firmado…</p>`;
+    try {
+      const affiliate = getFormAffiliate();
+      const d = await api("/api/dossier", {
+        method: "POST",
+        body: JSON.stringify({
+          version: $("toggle-v2").checked ? "v2" : "v1",
+          cutoff_date: state.cutoff,
+          affiliate,
+        }),
+      });
+      lastDossier = d;
+      $("dossier-preview").innerHTML = `
+        <div class="kv-2" style="margin-bottom:12px">
+          <div class="kv-tile"><span>Afiliado</span><strong>${esc(affiliate.label)} (${affiliate.age} años)</strong></div>
+          <div class="kv-tile"><span>Régimen</span><strong>${esc(d.regime_label)}</strong></div>
+          <div class="kv-tile"><span>Pensión estimada</span><strong>${cop(d.estimated_monthly_benefit_cop)}</strong></div>
+          <div class="kv-tile"><span>Alertas devueltas</span><strong>${(d.affected_by_dispositions || []).length}</strong></div>
+        </div>
+        <div class="hash-box" style="margin-bottom:8px"><strong>dossier_hash:</strong> ${esc(d.dossier_hash)}</div>
+        <div class="hash-box"><strong>result_hash:</strong> ${esc(d.result_hash)}</div>
+        <p class="muted" style="font-size:11.5px;margin:10px 0 0">${esc(d.disclaimer)}</p>
+      `;
+    } catch (err) {
+      $("dossier-preview").innerHTML = `<div class="inline-alert err">${esc(err.message)}</div>`;
+    }
+  }
+
+  async function verifyDossierInput() {
+    const raw = $("verify-json-input").value.trim();
+    const out = $("verify-result");
+    out.hidden = false;
+    try {
+      const parsed = JSON.parse(raw);
+      const rep = await api("/api/dossier/verify", { method: "POST", body: JSON.stringify({ dossier: parsed }) });
+      out.className = `inline-alert ${rep.valid ? "ok" : "err"}`;
+      out.textContent = rep.message;
+    } catch (err) {
+      out.className = "inline-alert err";
+      out.textContent = `JSON o verificación inválida: ${err.message}`;
+    }
+  }
+
+  // 4) Curva de sensibilidad y casos frontera en Cohorte
+  async function loadSensitivity() {
+    try {
+      const data = await api(`/api/sensitivity?base_version=${$("imp-base").value || "v1"}&min=1.5&max=4.0&step=0.25`);
+      const pts = data.points || [];
+      $("sens-subtitle").textContent = `Cohorte: ${data.cohort_size} afiliados · ${data.breakpoints_count} casos frontera detectados`;
+      const maxY = Math.max(1, ...pts.map((p) => p.changed_count));
+      const W = 860, H = 170, padL = 44, padR = 24, padT = 18, padB = 30;
+      const xPos = (i) => padL + (i / Math.max(1, pts.length - 1)) * (W - padL - padR);
+      const yPos = (v) => padT + (1 - v / maxY) * (H - padT - padB);
+
+      const line = pts.map((p, i) => `${xPos(i)},${yPos(p.changed_count)}`).join(" ");
+      const dots = pts.map((p, i) => `
+        <circle cx="${xPos(i)}" cy="${yPos(p.changed_count)}" r="3.5" fill="#2563EB"/>
+        <text x="${xPos(i)}" y="${H - 10}" text-anchor="middle" fill="#6B7280" font-size="10.5">${num(p.umbral_smmlv, 2)}</text>
+        <text x="${xPos(i)}" y="${yPos(p.changed_count) - 7}" text-anchor="middle" fill="#111827" font-size="10">${p.changed_count}</text>
+      `).join("");
+
+      $("sens-svg-chart").innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}">
+          <polyline fill="none" stroke="#2563EB" stroke-width="2" points="${line}" />
+          ${dots}
+        </svg>`;
+
+      $("sens-breakpoints").innerHTML = (data.breakpoints || []).slice(0, 6).map((bp) => `
+        <div class="bp-card"><strong>${esc(bp.affiliate_id)}</strong> (${bp.age} años · ${bp.salary_smmlv} SMMLV)<span>${esc(bp.reason)}</span></div>`).join("");
+    } catch (err) {
+      $("sens-svg-chart").innerHTML = `<p class="muted">Error en curva: ${esc(err.message)}</p>`;
+    }
+  }
+
+  // 5) What-If contra 40 casos dorados
+  async function runWhatIf() {
+    const overrides = {
+      umbral_smmlv: Number($("wi-umbral").value || 2.3),
+      fecha_corte_reforma: $("wi-cutoff").value,
+      transicion_semanas_mujer: Number($("wi-sem-m").value || 750),
+      transicion_semanas_hombre: Number($("wi-sem-h").value || 900),
+    };
+    lastWhatIfOverrides = overrides;
+    try {
+      const rep = await api("/api/whatif", { method: "POST", body: JSON.stringify({ base_version: "v1", overrides }) });
+      const brokenHtml = (rep.broken_cases || []).slice(0, 8).map((c) => `
+        <div class="trace-card alert"><strong>${esc(c.id)}</strong>: esperado <code>${esc(c.expected_regime)}</code> → obtenido <code>${esc(c.actual_regime)}</code></div>`).join("");
+      $("whatif-results").innerHTML = `
+        <div class="kv-2" style="margin:8px 0">
+          <div class="kv-tile"><span>Casos que pasan</span><strong style="color:#059669">${rep.passed} / ${rep.total}</strong></div>
+          <div class="kv-tile"><span>Casos rotos</span><strong style="color:${rep.broken_count ? "#DC2626" : "#059669"}">${rep.broken_count}</strong></div>
+        </div>
+        ${brokenHtml || `<div class="inline-alert ok">Todos los 40 casos dorados se mantienen íntegros.</div>`}
+      `;
+    } catch (err) {
+      $("whatif-results").innerHTML = `<div class="inline-alert err">${esc(err.message)}</div>`;
+    }
+  }
+
   /* -------------------- Bootstrap -------------------- */
 
   async function init() {
@@ -629,15 +848,92 @@
     $("diff-modal-close").addEventListener("click", () => { $("diff-modal").hidden = true; });
     $("diff-modal").addEventListener("click", (e) => { if (e.target === $("diff-modal")) $("diff-modal").hidden = true; });
 
+    // Dossier modal
+    $("btn-open-dossier").addEventListener("click", openDossierModal);
+    $("dossier-modal-close").addEventListener("click", () => { $("dossier-modal").hidden = true; });
+    $("dossier-modal").addEventListener("click", (e) => { if (e.target === $("dossier-modal")) $("dossier-modal").hidden = true; });
+    document.querySelectorAll(".mtab").forEach((t) => {
+      t.addEventListener("click", () => {
+        document.querySelectorAll(".mtab").forEach((x) => x.classList.toggle("active", x === t));
+        $("dossier-tab-export").hidden = t.dataset.mtab !== "export";
+        $("dossier-tab-verify").hidden = t.dataset.mtab !== "verify";
+      });
+    });
+    $("btn-dossier-print").addEventListener("click", () => window.print());
+    $("btn-dossier-download").addEventListener("click", () => {
+      if (!lastDossier) return;
+      const blob = new Blob([JSON.stringify(lastDossier, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `dictamen-p18-${lastDossier.affiliate?.id || "caso"}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+    $("btn-run-verify").addEventListener("click", verifyDossierInput);
+
+    // What-If drawer
+    $("btn-open-whatif").addEventListener("click", () => { $("whatif-drawer").hidden = false; runWhatIf(); });
+    $("btn-close-whatif").addEventListener("click", () => { $("whatif-drawer").hidden = true; });
+    $("btn-run-whatif").addEventListener("click", runWhatIf);
+    $("btn-whatif-draft").addEventListener("click", () => {
+      if (lastWhatIfOverrides) {
+        createDraftFromOverrides(lastWhatIfOverrides, "Borrador What-If", "Ajuste probado contra 40 casos dorados.", $("aud-feedback"));
+        $("whatif-drawer").hidden = true;
+        switchView("aprobaciones");
+      }
+    });
+
+    // Radar
+    $("btn-radar-analyze").addEventListener("click", analyzeRadar);
+    $("btn-radar-draft").addEventListener("click", () => {
+      if (lastRadarAnalysis?.detected_overrides) {
+        createDraftFromOverrides(lastRadarAnalysis.detected_overrides, "Borrador desde Radar", lastRadarAnalysis.summary, $("radar-status-msg"));
+      }
+    });
+
+    // CSV Upload
+    $("csv-file-input").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const csvText = await file.text();
+      try {
+        const res = await api("/api/cohort/upload", { method: "POST", body: JSON.stringify({ csv: csvText }) });
+        const bar = $("csv-status-bar");
+        bar.hidden = false;
+        bar.className = `inline-alert ${res.alerts_count ? "err" : "ok"}`;
+        bar.textContent = `CSV cargado: ${res.valid_count} afiliados válidos · ${res.alerts_count} alertas de calidad.`;
+        $("cohorte-subtitle").textContent = `Cohorte CSV activa (${res.valid_count} afiliados)`;
+        $("btn-csv-reset").hidden = false;
+        runSimulation();
+        loadSensitivity();
+      } catch (err) {
+        const bar = $("csv-status-bar");
+        bar.hidden = false;
+        bar.className = "inline-alert err";
+        bar.textContent = `Error CSV: ${err.message}`;
+      }
+    });
+    $("btn-csv-reset").addEventListener("click", async () => {
+      await api("/api/cohort/reset", { method: "POST", body: JSON.stringify({}) });
+      $("csv-status-bar").hidden = true;
+      $("btn-csv-reset").hidden = true;
+      $("cohorte-subtitle").textContent = "Compara dos escenarios normativos sobre 250 afiliados sintéticos.";
+      runSimulation();
+      loadSensitivity();
+    });
+
     // Toggles
     $("toggle-vars").addEventListener("change", () => { $("vars-bar").hidden = !$("toggle-vars").checked; });
-    $("toggle-v2").addEventListener("change", () => evaluateCurrent());
+    $("toggle-v2").addEventListener("change", () => { evaluateCurrent(); if ($("toggle-compare").checked) renderFlowCompare(); });
+    $("toggle-compare").addEventListener("change", renderFlowCompare);
 
     // Scrubber inferior
     document.querySelectorAll(".stop-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         setCutoffUI(btn.dataset.cutoff);
         evaluateCurrent(null, btn.dataset.cutoff);
+        if ($("toggle-compare").checked) renderFlowCompare();
       });
     });
 
@@ -647,6 +943,7 @@
       if (gc) {
         applyGoldenCase(gc);
         evaluateCurrent(gc.affiliate, gc.reference_cutoff_date || state.cutoff);
+        if ($("toggle-compare").checked) renderFlowCompare();
       }
     };
     $("flow-preset-select").addEventListener("change", () => onPresetChange($("flow-preset-select").value));
@@ -660,13 +957,12 @@
       $("sim-drawer").hidden = true;
       switchView("flujo");
     });
-    $("btn-sim-reset").addEventListener("click", () => {
-      onPresetChange("GC-001");
-    });
+    $("btn-sim-reset").addEventListener("click", () => { onPresetChange("GC-001"); });
 
-    // Impacto
+    // Impacto / Sensibilidad
     $("imp-umbral").addEventListener("input", () => { $("imp-umbral-val").textContent = `${num($("imp-umbral").value, 1)} SMMLV`; });
     $("btn-run-sim").addEventListener("click", runSimulation);
+    $("btn-run-sensitivity").addEventListener("click", loadSensitivity);
     $("imp-search").addEventListener("input", renderDiffTable);
     $("imp-filter").addEventListener("change", () => { state.showAllDiffs = false; renderDiffTable(); });
     $("btn-show-all-diffs").addEventListener("click", () => { state.showAllDiffs = true; renderDiffTable(); });
@@ -691,6 +987,7 @@
       $("flow-preset-select").innerHTML = opts;
       $("sim-preset").innerHTML = opts;
       renderCatalog();
+      loadRadarSamples();
 
       const rosa = state.goldenCases.find((g) => g.id === "GC-001") || state.goldenCases[0];
       if (rosa) {
@@ -698,6 +995,7 @@
         await evaluateCurrent(rosa.affiliate, rosa.reference_cutoff_date);
       }
       runSimulation();
+      loadSensitivity();
       loadAuditAndVersions();
     } catch (err) {
       $("node-in-meta").textContent = `Error de conexión: ${err.message}`;

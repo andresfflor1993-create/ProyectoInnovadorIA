@@ -29,6 +29,9 @@
       </div>
 
       <div class="topbar-actions">
+        <button class="btn btn-outline btn-sm" id="btn-open-dossier" type="button">
+          Exportar dictamen
+        </button>
         <button class="btn btn-outline btn-sm" id="btn-open-trace" type="button">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           Traza (<span id="topbar-trace-count">0</span>)
@@ -54,6 +57,15 @@
               <path d="M7.5 12h4l5-6M11.5 12l5 6" />
             </svg>
             <span>Flujo</span>
+          </button>
+
+          <button class="rail-item" data-view="radar" role="tab" aria-selected="false" id="nav-radar">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="5" />
+              <path d="M12 12l5-5" />
+            </svg>
+            <span>Radar</span>
           </button>
 
           <button class="rail-item" data-view="cohorte" role="tab" aria-selected="false" id="nav-cohorte">
@@ -117,6 +129,11 @@
 
               <div class="flow-toggles">
                 <label class="toggle-switch">
+                  <input type="checkbox" id="toggle-compare" />
+                  <span class="slider"></span>
+                  <span>Comparar v1 vs v2</span>
+                </label>
+                <label class="toggle-switch">
                   <input type="checkbox" id="toggle-vars" />
                   <span class="slider"></span>
                   <span>Ver variables</span>
@@ -131,6 +148,7 @@
 
             <!-- Lienzo con retícula de puntos y nodos conectados por SVG -->
             <div class="flow-canvas" id="flow-canvas">
+              <div class="compare-grid" id="compare-grid" hidden></div>
               <div class="flow-diagram-inner" id="flow-diagram-inner">
                 <svg class="flow-wires" id="flow-wires" viewBox="0 0 1000 420" preserveAspectRatio="none" aria-hidden="true"></svg>
 
@@ -235,16 +253,52 @@
           </div>
         </section>
 
+        <!-- ============ VISTA: RADAR NORMATIVO ============ -->
+        <section class="view" id="view-radar" role="tabpanel" aria-labelledby="nav-radar" hidden>
+          <div class="panel-page">
+            <div class="page-head">
+              <div>
+                <h1>Radar de sentencias y cambios normativos</h1>
+                <p>Pega un artículo, decreto o sentencia para detectar reglas afectadas y crear un borrador.</p>
+              </div>
+              <div class="inline-filters" id="radar-samples-bar"></div>
+            </div>
+
+            <div class="surface-card">
+              <label class="field">
+                <span>Texto normativo a analizar</span>
+                <textarea id="radar-text" rows="4" class="textarea-clean" placeholder="Ej.: La Corte dispone ajustar el umbral a 3.0 SMMLV en los artículos 19 y 23, con fecha de corte 2028-04-01…"></textarea>
+              </label>
+              <div style="display:flex;gap:10px;margin-top:12px;align-items:center">
+                <button class="btn btn-primary btn-sm" id="btn-radar-analyze" type="button">Analizar impacto</button>
+                <button class="btn btn-outline btn-sm" id="btn-radar-draft" type="button" hidden>Crear borrador para aprobación</button>
+                <span class="muted" id="radar-status-msg"></span>
+              </div>
+            </div>
+
+            <div id="radar-results" hidden></div>
+          </div>
+        </section>
+
         <!-- ============ VISTA 2: COHORTE (Impacto normativo) ============ -->
         <section class="view" id="view-cohorte" role="tabpanel" aria-labelledby="nav-cohorte" hidden>
           <div class="panel-page">
             <div class="page-head">
               <div>
-                <h1>Impacto en cohorte sintética</h1>
-                <p>Compara dos escenarios normativos sobre 250 afiliados.</p>
+                <h1>Impacto en cohorte</h1>
+                <p id="cohorte-subtitle">Compara dos escenarios normativos sobre 250 afiliados sintéticos.</p>
               </div>
-              <button class="btn btn-primary btn-sm" id="btn-run-sim" type="button">Recalcular impacto</button>
+              <div class="inline-filters">
+                <label class="btn btn-outline btn-sm" style="cursor:pointer">
+                  Subir CSV
+                  <input type="file" id="csv-file-input" accept=".csv,text/csv" hidden />
+                </label>
+                <button class="btn btn-outline btn-sm" id="btn-csv-reset" type="button" hidden>Usar sintética</button>
+                <button class="btn btn-primary btn-sm" id="btn-run-sim" type="button">Recalcular impacto</button>
+              </div>
             </div>
+
+            <div class="inline-alert ok" id="csv-status-bar" hidden></div>
 
             <div class="surface-card controls-row">
               <label class="field">
@@ -285,6 +339,18 @@
                 </div>
               </div>
               <div id="imp-svg-chart"></div>
+            </div>
+
+            <div class="surface-card">
+              <div class="card-head">
+                <div>
+                  <h2>Curva de sensibilidad y casos frontera</h2>
+                  <small class="muted" id="sens-subtitle">Barrido automático de umbral 1,5 → 4,0 SMMLV</small>
+                </div>
+                <button class="btn btn-outline btn-sm" id="btn-run-sensitivity" type="button">Actualizar curva</button>
+              </div>
+              <div id="sens-svg-chart"></div>
+              <div id="sens-breakpoints" class="bp-grid"></div>
             </div>
 
             <div class="surface-card">
@@ -333,6 +399,7 @@
                 <p id="cat-rules-count">37 reglas derivadas de P18 v0.2</p>
               </div>
               <div class="inline-filters">
+                <button class="btn btn-primary btn-sm" id="btn-open-whatif" type="button">What-If (40 casos dorados)</button>
                 <input type="search" id="cat-search" class="input-sm" placeholder="Buscar regla o artículo…" />
                 <select id="cat-pillar" class="input-sm"><option value="">Todos los pilares</option></select>
                 <select id="cat-status" class="input-sm">
@@ -521,6 +588,78 @@
         <button class="btn-close" id="diff-modal-close" type="button" aria-label="Cerrar">×</button>
       </div>
       <div class="drawer-body" id="diff-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal Dictamen Ejecutivo + Verificador de Integridad -->
+  <div class="modal-backdrop" id="dossier-modal" hidden>
+    <div class="modal-card wide-modal" role="dialog" aria-modal="true" aria-labelledby="dossier-modal-title">
+      <div class="drawer-head">
+        <h3 id="dossier-modal-title">Dictamen ejecutivo firmado</h3>
+        <button class="btn-close" id="dossier-modal-close" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="mtab active" data-mtab="export" type="button">Exportar dictamen</button>
+        <button class="mtab" data-mtab="verify" type="button">Verificar integridad</button>
+      </div>
+      <div class="drawer-body" id="dossier-tab-export">
+        <div id="dossier-preview"><p class="muted">Generando dictamen…</p></div>
+        <div class="drawer-foot">
+          <button class="btn btn-outline btn-sm" id="btn-dossier-print" type="button">Imprimir / Guardar PDF</button>
+          <button class="btn btn-primary btn-sm" id="btn-dossier-download" type="button">Descargar JSON firmado</button>
+        </div>
+      </div>
+      <div class="drawer-body" id="dossier-tab-verify" hidden>
+        <label class="field">
+          <span>Pega aquí un dictamen JSON firmado para comprobar su firma SHA-256</span>
+          <textarea id="verify-json-input" rows="8" class="textarea-clean mono" placeholder='{"schema_version":"p18-dossier-v1", ...}'></textarea>
+        </label>
+        <div class="drawer-foot">
+          <button class="btn btn-primary btn-sm" id="btn-run-verify" type="button">Verificar integridad</button>
+        </div>
+        <div id="verify-result" hidden></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drawer What-If contra los 40 casos dorados -->
+  <div class="drawer-backdrop" id="whatif-drawer" hidden>
+    <div class="drawer-panel wide" role="dialog" aria-modal="true" aria-labelledby="whatif-title">
+      <div class="drawer-head">
+        <h3 id="whatif-title">Simulación What-If · 40 casos dorados</h3>
+        <button class="btn-close" id="btn-close-whatif" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <div class="drawer-body">
+        <div class="form-2">
+          <label class="field">
+            <span>Umbral (SMMLV)</span>
+            <input type="number" id="wi-umbral" step="0.1" value="2.3" />
+          </label>
+          <label class="field">
+            <span>Fecha de corte</span>
+            <select id="wi-cutoff">
+              <option value="2027-04-01">2027-04-01</option>
+              <option value="2028-04-01">2028-04-01</option>
+              <option value="2025-07-01">2025-07-01</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-2">
+          <label class="field">
+            <span>Semanas transición mujer</span>
+            <input type="number" id="wi-sem-m" value="750" step="25" />
+          </label>
+          <label class="field">
+            <span>Semanas transición hombre</span>
+            <input type="number" id="wi-sem-h" value="900" step="25" />
+          </label>
+        </div>
+        <div class="drawer-foot" style="justify-content:flex-start">
+          <button class="btn btn-primary btn-sm" id="btn-run-whatif" type="button">Ejecutar 40 casos</button>
+          <button class="btn btn-outline btn-sm" id="btn-whatif-draft" type="button">Guardar como borrador</button>
+        </div>
+        <div id="whatif-results"></div>
+      </div>
     </div>
   </div>
 

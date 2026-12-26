@@ -21,6 +21,15 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from engine.advanced import (
+    RADAR_SAMPLES,
+    analyze_normative_text,
+    build_signed_dossier,
+    compute_sensitivity,
+    parse_and_validate_cohort_csv,
+    run_whatif_golden_cases,
+    verify_dossier,
+)
 from engine.rules_engine import RulesEngine
 from engine.simulator import load_synthetic_cohort, simulate_impact
 from engine.versioning import VersioningManager
@@ -32,6 +41,13 @@ WEB_DIR = REPO_ROOT / "web"
 VERSIONING = VersioningManager()
 ENGINE_V1 = RulesEngine(SPEC_DIR / "rules_v1.json", SPEC_DIR / "dispositions.json")
 ENGINE_V2 = RulesEngine(SPEC_DIR / "rules_v2_sim.json", SPEC_DIR / "dispositions.json")
+CUSTOM_COHORT: dict[str, Any] | None = None
+
+
+def _active_cohort() -> list[dict[str, Any]]:
+    if CUSTOM_COHORT is not None:
+        return CUSTOM_COHORT["affiliates"]
+    return load_synthetic_cohort()
 
 
 def _get_engine(version_key: str | None = None, overrides: dict[str, Any] | None = None) -> RulesEngine:
@@ -191,6 +207,39 @@ class P18RequestHandler(BaseHTTPRequestHandler):
                 )
                 return
 
+            if path == "/api/radar/samples":
+                self._send_json(HTTPStatus.OK, {"samples": RADAR_SAMPLES})
+                return
+
+            if path == "/api/cohort/status":
+                cohort = _active_cohort()
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "source": "csv" if CUSTOM_COHORT is not None else "synthetic",
+                        "count": len(cohort),
+                        "alerts_count": CUSTOM_COHORT["alerts_count"] if CUSTOM_COHORT is not None else 0,
+                        "alerts": CUSTOM_COHORT["alerts"] if CUSTOM_COHORT is not None else [],
+                    },
+                )
+                return
+
+            if path == "/api/sensitivity":
+                qs = parse_qs(parsed.query)
+                base_ver = (qs.get("base_version") or ["v1"])[0]
+                min_u = float((qs.get("min") or ["1.5"])[0])
+                max_u = float((qs.get("max") or ["4.0"])[0])
+                step_u = float((qs.get("step") or ["0.25"])[0])
+                data = compute_sensitivity(
+                    base_engine=_get_engine(base_ver),
+                    cohort=_active_cohort(),
+                    min_umbral=min_u,
+                    max_umbral=max_u,
+                    step=step_u,
+                )
+                self._send_json(HTTPStatus.OK, data)
+                return
+
             if path.startswith("/api/"):
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Endpoint no encontrado: {path}"})
                 return
@@ -201,6 +250,7 @@ class P18RequestHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(exc)})
 
     def do_POST(self) -> None:  # noqa: N802
+        global CUSTOM_COHORT
         parsed = urlparse(self.path)
         path = parsed.path
 
@@ -245,9 +295,90 @@ class P18RequestHandler(BaseHTTPRequestHandler):
                 summary = simulate_impact(
                     base_engine=base_eng,
                     compare_engine=compare_eng,
+                    cohort=_active_cohort(),
                     overrides_applied=overrides,
                 )
                 self._send_json(HTTPStatus.OK, summary.to_dict())
+                return
+
+            if path == "/api/radar/analyze":
+                text = str(body.get("text", ""))
+                base_ver = body.get("base_version", "v1")
+                analysis = analyze_normative_text(text=text, base_engine=_get_engine(base_ver))
+                self._send_json(HTTPStatus.OK, analysis)
+                return
+
+            if path == "/api/radar/create-draft":
+                overrides = body.get("overrides") or {}
+                if not isinstance(overrides, dict) or not overrides:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Se requieren 'overrides' no vacíos para crear el borrador."})
+                    return
+                label = str(body.get("label", "Borrador desde Radar"))
+                desc = str(body.get("description", "Propuesta creada desde análisis normativo."))
+                actor = str(body.get("actor", "radar.normativo"))
+                role = str(body.get("role", "maker"))
+                base_ver = str(body.get("base_version", "v1"))
+                rec, entry = VERSIONING.create_draft_version(
+                    label=label,
+                    description=desc,
+                    overrides=overrides,
+                    actor=actor,
+                    role=role,
+                    base_version=base_ver,
+                )
+                self._send_json(HTTPStatus.OK, {"version": rec.to_dict(), "audit_entry": entry.to_dict()})
+                return
+
+            if path == "/api/dossier":
+                affiliate = body.get("affiliate", {})
+                if not isinstance(affiliate, dict):
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Se esperaba un objeto 'affiliate'."})
+                    return
+                eng = _get_engine(body.get("version", "v1"), overrides=body.get("overrides") or None)
+                dossier = build_signed_dossier(
+                    engine=eng,
+                    affiliate=affiliate,
+                    cutoff_date=body.get("cutoff_date"),
+                    calculation_date=body.get("calculation_date"),
+                )
+                self._send_json(HTTPStatus.OK, dossier)
+                return
+
+            if path == "/api/dossier/verify":
+                dossier = body.get("dossier", body)
+                ver = str(dossier.get("rule_version", "v1")) if isinstance(dossier, dict) else "v1"
+                report = verify_dossier(dossier=dossier, engine=_get_engine(ver))
+                self._send_json(HTTPStatus.OK, report)
+                return
+
+            if path == "/api/whatif":
+                overrides = body.get("overrides") or {}
+                if not isinstance(overrides, dict):
+                    overrides = {}
+                base_ver = body.get("base_version", "v1")
+                eng = _get_engine(base_ver, overrides=overrides)
+                report = run_whatif_golden_cases(engine=eng, overrides=overrides)
+                self._send_json(HTTPStatus.OK, report)
+                return
+
+            if path == "/api/cohort/upload":
+                csv_text = str(body.get("csv", ""))
+                parsed_cohort = parse_and_validate_cohort_csv(csv_text)
+                CUSTOM_COHORT = parsed_cohort
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "source": "csv",
+                        "valid_count": parsed_cohort["valid_count"],
+                        "alerts_count": parsed_cohort["alerts_count"],
+                        "alerts": parsed_cohort["alerts"],
+                    },
+                )
+                return
+
+            if path == "/api/cohort/reset":
+                CUSTOM_COHORT = None
+                self._send_json(HTTPStatus.OK, {"source": "synthetic", "count": len(load_synthetic_cohort())})
                 return
 
             if path == "/api/versions/transition":

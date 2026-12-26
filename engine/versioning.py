@@ -220,6 +220,54 @@ class VersioningManager:
         self._persist()
         return rec
 
+    def create_draft_version(
+        self,
+        label: str,
+        description: str,
+        overrides: dict[str, Any],
+        actor: str = "radar.normativo",
+        role: str = "maker",
+        base_version: str = "v1",
+    ) -> tuple[VersionRecord, AuditEntry]:
+        """Crea una nueva versión borrador con overrides personalizados para flujo maker-checker."""
+        idx = len(self.versions) + 1
+        version_id = f"v2.{idx}-borrador"
+        while version_id in self.versions:
+            idx += 1
+            version_id = f"v2.{idx}-borrador"
+        src = self.resolve_rules_path(base_version)
+        rel_src = str(src.relative_to(REPO_ROOT))
+        fp = compute_ruleset_fingerprint(src, overrides)
+        now = _utc_now()
+        rec = VersionRecord(
+            version_id=version_id,
+            label=label.strip() or f"Borrador {version_id}",
+            status="borrador",
+            effective_date=str(overrides.get("fecha_corte_reforma", "2027-04-01")),
+            source_file=rel_src,
+            description=description.strip() or "Propuesta generada desde Radar / What-If.",
+            created_by=actor.strip() or "maker",
+            created_by_role=role.strip().lower() or "maker",
+            overrides=dict(overrides),
+            sha256_fingerprint=fp,
+            notes="Pendiente de revisión jurídica y actuarial.",
+            created_at=now,
+            updated_at=now,
+        )
+        self.versions[version_id] = rec
+        entry = self._append_audit(
+            version_id=version_id,
+            action="draft_created",
+            actor=rec.created_by,
+            role=rec.created_by_role,
+            from_status="—",
+            to_status="borrador",
+            notes=f"Overrides: {list(overrides.keys())}",
+            sha256_fingerprint=fp,
+        )
+        self._persist()
+        return rec, entry
+
     def transition(
         self,
         version_id: str,
